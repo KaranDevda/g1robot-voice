@@ -1,0 +1,6 @@
+# Whitelist of commands the brain may emit. Anything else is logged and rejected.
+commands:
+  led_on:  {args: {}}
+  led_off: {args: {}}
+  servo_nod: {args: {}}
+  say_status: {args: {}}
