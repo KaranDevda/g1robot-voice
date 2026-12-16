@@ -6,9 +6,9 @@
   "whisper_lang": "en",
   "id": "en01",
   "ref": "What is the weather like today?",
-  "hyp": "[BLANK_AUDIO]",
+  "hyp": "What is the weather like today? What is the weather like today?",
   "wer": 1.0,
-  "lat_s": 0.092
+  "lat_s": 0.099
  },
  {
   "set": "real",
@@ -17,9 +17,9 @@
   "whisper_lang": "en",
   "id": "en02",
   "ref": "Please move forward two steps and then stop.",
-  "hyp": "in low forward two steps and then stop.",
-  "wer": 0.25,
-  "lat_s": 0.109
+  "hyp": "Please move forward two steps and then stop. Please move forward two steps and then stop.",
+  "wer": 1.0,
+  "lat_s": 0.099
  },
  {
   "set": "real",
@@ -28,9 +28,9 @@
   "whisper_lang": "en",
   "id": "en03",
   "ref": "Turn on the light.",
-  "hyp": "on the light.",
-  "wer": 0.25,
-  "lat_s": 0.089
+  "hyp": "Turn on the light. Turn on the light.",
+  "wer": 1.0,
+  "lat_s": 0.085
  },
  {
   "set": "real",
@@ -39,9 +39,9 @@
   "whisper_lang": "en",
   "id": "en04",
   "ref": "Turn off the light.",
-  "hyp": "of the like.",
-  "wer": 0.75,
-  "lat_s": 0.087
+  "hyp": "Turn of the light. Turn of the light.",
+  "wer": 1.25,
+  "lat_s": 0.089
  },
  {
   "set": "real",
@@ -50,9 +50,9 @@
   "whisper_lang": "en",
   "id": "en05",
   "ref": "What time is it?",
-  "hyp": "[BLANK_AUDIO]",
-  "wer": 1.0,
-  "lat_s": 0.091
+  "hyp": "What time is it?",
+  "wer": 0.0,
+  "lat_s": 0.077
  },
  {
   "set": "real",
@@ -61,9 +61,9 @@
   "whisper_lang": "en",
   "id": "en06",
   "ref": "Tell me a short joke.",
-  "hyp": "I thought you were.",
-  "wer": 1.0,
-  "lat_s": 0.116
+  "hyp": "Tell me a short joke.",
+  "wer": 0.0,
+  "lat_s": 0.078
  },
  {
   "set": "real",
@@ -72,9 +72,9 @@
   "whisper_lang": "en",
   "id": "en07",
   "ref": "Who are you?",
-  "hyp": "Bye.",
+  "hyp": "Who are you? Who are you?",
   "wer": 1.0,
-  "lat_s": 0.082
+  "lat_s": 0.081
  },
  {
   "set": "real",
@@ -83,9 +83,9 @@
   "whisper_lang": "en",
   "id": "en08",
   "ref": "Stop right now.",
-  "hyp": "Stop like that.",
-  "wer": 0.667,
-  "lat_s": 0.09
+  "hyp": "Stop right now. Stop right now.",
+  "wer": 1.0,
+  "lat_s": 0.084
  },
  {
   "set": "real",
@@ -94,9 +94,9 @@
   "whisper_lang": "en",
   "id": "en09",
   "ref": "Move back a little.",
-  "hyp": "back a little.",
-  "wer": 0.25,
-  "lat_s": 0.089
+  "hyp": "Move back a little.",
+  "wer": 0.0,
+  "lat_s": 0.088
  },
  {
   "set": "real",
@@ -105,8 +105,8 @@
   "whisper_lang": "en",
   "id": "en10",
   "ref": "Turn left and then turn right.",
-  "hyp": "left and then turn left.",
-  "wer": 0.333,
+  "hyp": "Turn left and then turn right. Turn left and then turn right.",
+  "wer": 1.0,
   "lat_s": 0.096
  },
  {
@@ -116,9 +116,9 @@
   "whisper_lang": "en",
   "id": "en11",
   "ref": "How many people are in front of you?",
-  "hyp": "be allowed in front of you.",
-  "wer": 0.5,
-  "lat_s": 0.1
+  "hyp": "How many people are in front of you?",
+  "wer": 0.0,
+  "lat_s": 0.099
  },
  {
   "set": "real",
@@ -127,9 +127,9 @@
   "whisper_lang": "en",
   "id": "en12",
   "ref": "Can you see a cup on the table?",
-  "hyp": "I see a cup on the baby.",
-  "wer": 0.375,
-  "lat_s": 0.105
+  "hyp": "Can you see a cup on the table?",
+  "wer": 0.0,
+  "lat_s": 0.095
  },
  {
   "set": "real",
@@ -138,9 +138,9 @@
   "whisper_lang": "en",
   "id": "en13",
   "ref": "Play some soft music.",
-  "hyp": "I'm a soft community.",
-  "wer": 1.0,
-  "lat_s": 0.129
+  "hyp": "Place some soft music.",
+  "wer": 0.25,
+  "lat_s": 0.094
  },
  {
   "set": "real",
@@ -149,9 +149,9 @@
   "whisper_lang": "en",
   "id": "en14",
   "ref": "Set a timer for five minutes.",
-  "hyp": "time of the climate.",
-  "wer": 1.0,
-  "lat_s": 0.121
+  "hyp": "Set the timer for five minutes.",
+  "wer": 0.167,
+  "lat_s": 0.101
  },
  {
   "set": "real",
@@ -160,9 +160,9 @@
   "whisper_lang": "en",
   "id": "en15",
   "ref": "Say hello to my friend.",
-  "hyp": "to my friend.",
-  "wer": 0.4,
-  "lat_s": 0.08
+  "hyp": "Say hello to my friend.",
+  "wer": 0.0,
+  "lat_s": 0.096
  },
  {
   "set": "real",
@@ -171,9 +171,9 @@
   "whisper_lang": "en",
   "id": "en16",
   "ref": "What is the capital of India?",
-  "hyp": "the capital of India.",
-  "wer": 0.333,
-  "lat_s": 0.077
+  "hyp": "What is the capital of India? What is the capital of India?",
+  "wer": 1.0,
+  "lat_s": 0.13
  },
  {
   "set": "real",
@@ -182,9 +182,9 @@
   "whisper_lang": "en",
   "id": "en17",
   "ref": "Please speak a little slower.",
-  "hyp": "you can let him slow.",
-  "wer": 1.0,
-  "lat_s": 0.077
+  "hyp": "Please speak a little slower.",
+  "wer": 0.0,
+  "lat_s": 0.097
  },
  {
   "set": "real",
@@ -193,9 +193,9 @@
   "whisper_lang": "en",
   "id": "en18",
   "ref": "Look at me.",
-  "hyp": "[BLANK_AUDIO]",
-  "wer": 1.0,
-  "lat_s": 0.075
+  "hyp": "Look at me.",
+  "wer": 0.0,
+  "lat_s": 0.087
  },
  {
   "set": "real",
@@ -204,9 +204,9 @@
   "whisper_lang": "en",
   "id": "en19",
   "ref": "Go to the kitchen and wait there.",
-  "hyp": "I'm ready.",
-  "wer": 1.0,
-  "lat_s": 0.074
+  "hyp": "Go to the kitchen and wait there.",
+  "wer": 0.0,
+  "lat_s": 0.104
  },
  {
   "set": "real",
@@ -215,9 +215,9 @@
   "whisper_lang": "en",
   "id": "en20",
   "ref": "Thank you, that is all.",
-  "hyp": "Thank you, bye to everyone.",
-  "wer": 0.6,
-  "lat_s": 0.078
+  "hyp": "Thank you, that is all.",
+  "wer": 0.0,
+  "lat_s": 0.103
  },
  {
   "summary": true,
@@ -226,11 +226,11 @@
   "lang": "en",
   "whisper_lang": "en",
   "n": 20,
-  "wer_pct": 68.5,
-  "lat_median_s": 0.089,
-  "lat_p95_s": 0.129,
-  "rtf_median": 0.052,
-  "ram_mb": 241
+  "wer_pct": 43.3,
+  "lat_median_s": 0.096,
+  "lat_p95_s": 0.13,
+  "rtf_median": 0.014,
+  "ram_mb": 233
  },
  {
   "set": "real",
@@ -239,9 +239,9 @@
   "whisper_lang": "hi",
   "id": "hi01",
   "ref": "आज मौसम कैसा है?",
-  "hyp": "مو سمکیں سوزے",
+  "hyp": "آج مو سنگیسا ہے",
   "wer": 1.0,
-  "lat_s": 0.496
+  "lat_s": 0.116
  },
  {
   "set": "real",
@@ -250,9 +250,9 @@
   "whisper_lang": "hi",
   "id": "hi02",
   "ref": "कृपया दो कदम आगे बढ़ो और फिर रुक जाओ।",
-  "hyp": "اگے بڑے اور اٹھے رومٹля",
+  "hyp": "करپے 2 قدہ ماغے بڑا ہے اور پھے رکھ جائے",
   "wer": 1.0,
-  "lat_s": 0.925
+  "lat_s": 0.813
  },
  {
   "set": "real",
@@ -261,9 +261,9 @@
   "whisper_lang": "hi",
   "id": "hi03",
   "ref": "बत्ती जला दो।",
-  "hyp": "यज और ल हुप्य़आुव countdownk��ुपक दूमसे अासपत leehi",
-  "wer": 3.5,
-  "lat_s": 1.959
+  "hyp": "बती जलाड।",
+  "wer": 0.5,
+  "lat_s": 0.087
  },
  {
   "set": "real",
@@ -272,9 +272,9 @@
   "whisper_lang": "hi",
   "id": "hi04",
   "ref": "बत्ती बंद कर दो।",
-  "hyp": "بطی بند کر بھی",
+  "hyp": "batti bhandikardho",
   "wer": 1.0,
-  "lat_s": 0.081
+  "lat_s": 0.127
  },
  {
   "set": "real",
@@ -283,9 +283,9 @@
   "whisper_lang": "hi",
   "id": "hi05",
   "ref": "अभी समय क्या हुआ है?",
-  "hyp": "سلام کیا ہوا ہے",
+  "hyp": "Abhisamekya Ruaya",
   "wer": 1.0,
-  "lat_s": 0.529
+  "lat_s": 0.08
  },
  {
   "set": "real",
@@ -294,9 +294,9 @@
   "whisper_lang": "hi",
   "id": "hi06",
   "ref": "मुझे एक छोटा सा चुटकुला सुनाओ।",
-  "hyp": "चोतासा जोत कुला सुना।",
-  "wer": 0.75,
-  "lat_s": 0.542
+  "hyp": "मुजे अक चोता साच्चूर्गला सूना।",
+  "wer": 0.667,
+  "lat_s": 0.219
  },
  {
   "set": "real",
@@ -305,9 +305,9 @@
   "whisper_lang": "hi",
   "id": "hi07",
   "ref": "तुम कौन हो?",
-  "hyp": "بھنگا",
+  "hyp": "Thum gawn ho.",
   "wer": 1.0,
-  "lat_s": 0.818
+  "lat_s": 0.464
  },
  {
   "set": "real",
@@ -316,9 +316,9 @@
   "whisper_lang": "hi",
   "id": "hi08",
   "ref": "अभी रुक जाओ।",
-  "hyp": "आ mentre ए।",
+  "hyp": "Amirok Jau",
   "wer": 1.0,
-  "lat_s": 2.133
+  "lat_s": 0.089
  },
  {
   "set": "real",
@@ -327,9 +327,9 @@
   "whisper_lang": "hi",
   "id": "hi09",
   "ref": "थोड़ा पीछे आओ।",
-  "hyp": "No.",
+  "hyp": "Tora Pichao",
   "wer": 1.0,
-  "lat_s": 1.271
+  "lat_s": 0.09
  },
  {
   "set": "real",
@@ -338,9 +338,9 @@
   "whisper_lang": "hi",
   "id": "hi10",
   "ref": "बाएं मुड़ो और फिर दाएं मुड़ो।",
-  "hyp": "चाये बूरों वूरूं।",
-  "wer": 0.909,
-  "lat_s": 0.817
+  "hyp": "BYE MUDO OR FIR DYE MUDO",
+  "wer": 1.0,
+  "lat_s": 0.088
  },
  {
   "set": "real",
@@ -349,9 +349,9 @@
   "whisper_lang": "hi",
   "id": "hi11",
   "ref": "तुम्हारे सामने कितने लोग हैं?",
-  "hyp": "ு.",
+  "hyp": "tumare samne kitne loge hai",
   "wer": 1.0,
-  "lat_s": 1.801
+  "lat_s": 0.118
  },
  {
   "set": "real",
@@ -360,9 +360,9 @@
   "whisper_lang": "hi",
   "id": "hi12",
   "ref": "क्या तुम्हें मेज़ पर कप दिखता है?",
-  "hyp": "...Rainless 5... ...Kalpatikta...",
+  "hyp": "کیا تمہیں مجھ پر قپ دکتا ہے?",
   "wer": 1.0,
-  "lat_s": 1.367
+  "lat_s": 0.098
  },
  {
   "set": "real",
@@ -371,9 +371,9 @@
   "whisper_lang": "hi",
   "id": "hi13",
   "ref": "कुछ धीमा संगीत बजाओ।",
-  "hyp": "دوما سنی تو بجال",
+  "hyp": "کچھ دیمہ سنگیت بجاؤ",
   "wer": 1.0,
-  "lat_s": 0.107
+  "lat_s": 0.094
  },
  {
   "set": "real",
@@ -382,9 +382,9 @@
   "whisper_lang": "hi",
   "id": "hi14",
   "ref": "पाँच मिनट का टाइमर लगाओ।",
-  "hyp": "ملٹ کا таймер لگا",
+  "hyp": "5 minutes time",
   "wer": 1.0,
-  "lat_s": 0.081
+  "lat_s": 0.082
  },
  {
   "set": "real",
@@ -393,9 +393,9 @@
   "whisper_lang": "hi",
   "id": "hi15",
   "ref": "मेरे दोस्त को नमस्ते कहो।",
-  "hyp": "پر گروس پر مموز پیگو",
+  "hyp": "میری دوست کو نمسٹے گا ہو",
   "wer": 1.0,
-  "lat_s": 0.851
+  "lat_s": 0.09
  },
  {
   "set": "real",
@@ -404,9 +404,9 @@
   "whisper_lang": "hi",
   "id": "hi16",
   "ref": "भारत की राजधानी क्या है?",
-  "hyp": "مارق کی رازغانی کی راز",
+  "hyp": "بھارت کی رازда نہیں کیا ہے",
   "wer": 1.0,
-  "lat_s": 0.12
+  "lat_s": 0.087
  },
  {
   "set": "real",
@@ -415,9 +415,9 @@
   "whisper_lang": "hi",
   "id": "hi17",
   "ref": "कृपया थोड़ा धीरे बोलो।",
-  "hyp": "پر آپے گے بھولوں",
+  "hyp": "கרپیاں تھوڑا دھیرے بولو",
   "wer": 1.0,
-  "lat_s": 0.126
+  "lat_s": 0.096
  },
  {
   "set": "real",
@@ -426,9 +426,9 @@
   "whisper_lang": "hi",
   "id": "hi18",
   "ref": "मेरी तरफ देखो।",
-  "hyp": "براف لیکو",
+  "hyp": "میری ترف دیکھو",
   "wer": 1.0,
-  "lat_s": 0.092
+  "lat_s": 0.096
  },
  {
   "set": "real",
@@ -437,9 +437,9 @@
   "whisper_lang": "hi",
   "id": "hi19",
   "ref": "रसोई में जाओ और वहीं इंतज़ार करो।",
-  "hyp": "رسولی مجھا ہوت کوروہی مجھے پر جارکہ",
+  "hyp": "Rasui me jau, vahin tezarkaru.",
   "wer": 1.0,
-  "lat_s": 0.167
+  "lat_s": 0.128
  },
  {
   "set": "real",
@@ -448,9 +448,9 @@
   "whisper_lang": "hi",
   "id": "hi20",
   "ref": "धन्यवाद, बस इतना ही।",
-  "hyp": "بسی پر آنی",
+  "hyp": "دن نیوات بس اترای",
   "wer": 1.0,
-  "lat_s": 0.469
+  "lat_s": 0.104
  },
  {
   "summary": true,
@@ -459,11 +459,11 @@
   "lang": "hi",
   "whisper_lang": "hi",
   "n": 20,
-  "wer_pct": 110.8,
-  "lat_median_s": 0.535,
-  "lat_p95_s": 2.133,
-  "rtf_median": 0.273,
-  "ram_mb": 231
+  "wer_pct": 95.8,
+  "lat_median_s": 0.096,
+  "lat_p95_s": 0.813,
+  "rtf_median": 0.024,
+  "ram_mb": 239
  },
  {
   "set": "real",
@@ -472,9 +472,9 @@
   "whisper_lang": "hi",
   "id": "hinglish01",
   "ref": "G1, kal ka weather kya hai?",
-  "hyp": "کلکا βیزر کن",
-  "wer": 1.0,
-  "lat_s": 0.166
+  "hyp": "ji man, kali ka virdar ka hai?",
+  "wer": 0.833,
+  "lat_s": 0.806
  },
  {
   "set": "real",
@@ -483,9 +483,9 @@
   "whisper_lang": "hi",
   "id": "hinglish02",
   "ref": "G1, do step aage jao aur phir ruk jao.",
-  "hyp": "دوسٹے پاظے جا اور پے دوںٹا",
-  "wer": 1.0,
-  "lat_s": 0.81
+  "hyp": "jeevan, dos te paage jao, aur pherrug jao",
+  "wer": 0.667,
+  "lat_s": 0.135
  },
  {
   "set": "real",
@@ -494,9 +494,9 @@
   "whisper_lang": "hi",
   "id": "hinglish03",
   "ref": "Light on kar do.",
-  "hyp": "கubh.",
-  "wer": 1.0,
-  "lat_s": 0.955
+  "hyp": "Light on",
+  "wer": 0.5,
+  "lat_s": 0.094
  },
  {
   "set": "real",
@@ -505,9 +505,9 @@
   "whisper_lang": "hi",
   "id": "hinglish04",
   "ref": "Light band kar do please.",
-  "hyp": "Light Burn Curve Please",
-  "wer": 0.6,
-  "lat_s": 0.09
+  "hyp": "Light Band Karadho PLEASE",
+  "wer": 0.4,
+  "lat_s": 0.08
  },
  {
   "set": "real",
@@ -516,9 +516,9 @@
   "whisper_lang": "hi",
   "id": "hinglish05",
   "ref": "Abhi time kya hua hai?",
-  "hyp": "بھیک your work.",
-  "wer": 1.0,
-  "lat_s": 0.953
+  "hyp": "चाओ भी दाहीं के हुजा है?",
+  "wer": 1.8,
+  "lat_s": 0.478
  },
  {
   "set": "real",
@@ -527,63 +527,8 @@
   "whisper_lang": "hi",
   "id": "hinglish06",
   "ref": "Mujhe ek chhota sa joke sunao.",
-  "hyp": "چو تا ذا جو پھنا",
-  "wer": 1.0,
-  "lat_s": 0.112
- },
- {
-  "set": "real",
-  "model": "base",
-  "lang": "hinglish",
-  "whisper_lang": "hi",
-  "id": "hinglish07",
-  "ref": "Tum kaun ho, G1?",
-  "hyp": "بھالنا اویور",
-  "wer": 1.0,
-  "lat_s": 0.467
- },
- {
-  "set": "real",
-  "model": "base",
-  "lang": "hinglish",
-  "whisper_lang": "hi",
-  "id": "hinglish08",
-  "ref": "Ruko, abhi stop karo.",
-  "hyp": "ari stop kuru",
-  "wer": 0.75,
-  "lat_s": 0.117
- },
- {
-  "set": "real",
-  "model": "base",
-  "lang": "hinglish",
-  "whisper_lang": "hi",
-  "id": "hinglish09",
-  "ref": "Thoda peeche aao.",
-  "hyp": "अच भुधा चाहीं बewu...",
-  "wer": 2.0,
-  "lat_s": 2.314
- },
- {
-  "set": "real",
-  "model": "base",
-  "lang": "hinglish",
-  "whisper_lang": "hi",
-  "id": "hinglish10",
-  "ref": "Left mudo aur phir right mudo.",
-  "hyp": "بہتے ہیں",
-  "wer": 1.0,
-  "lat_s": 0.926
- },
- {
-  "set": "real",
-  "model": "base",
-  "lang": "hinglish",
-  "whisper_lang": "hi",
-  "id": "hinglish11",
-  "ref": "Tumhare saamne kitne log hain?",
-  "hyp": "بھرے ساملے گیٹھا لوگ",
-  "wer": 1.0,
+  "hyp": "mou jai chota sa juksunao",
+  "wer": 0.833,
   "lat_s": 0.113
  },
  {
@@ -591,11 +536,66 @@
   "model": "base",
   "lang": "hinglish",
   "whisper_lang": "hi",
+  "id": "hinglish07",
+  "ref": "Tum kaun ho, G1?",
+  "hyp": "tung korn ho jivan",
+  "wer": 0.75,
+  "lat_s": 1.301
+ },
+ {
+  "set": "real",
+  "model": "base",
+  "lang": "hinglish",
+  "whisper_lang": "hi",
+  "id": "hinglish08",
+  "ref": "Ruko, abhi stop karo.",
+  "hyp": "Rukho, Abhi stop karo.",
+  "wer": 0.25,
+  "lat_s": 0.114
+ },
+ {
+  "set": "real",
+  "model": "base",
+  "lang": "hinglish",
+  "whisper_lang": "hi",
+  "id": "hinglish09",
+  "ref": "Thoda peeche aao.",
+  "hyp": "tula bi ciao",
+  "wer": 1.0,
+  "lat_s": 0.093
+ },
+ {
+  "set": "real",
+  "model": "base",
+  "lang": "hinglish",
+  "whisper_lang": "hi",
+  "id": "hinglish10",
+  "ref": "Left mudo aur phir right mudo.",
+  "hyp": "لیفٹ مدو ورفٹ رائٹ مدو",
+  "wer": 1.0,
+  "lat_s": 0.169
+ },
+ {
+  "set": "real",
+  "model": "base",
+  "lang": "hinglish",
+  "whisper_lang": "hi",
+  "id": "hinglish11",
+  "ref": "Tumhare saamne kitne log hain?",
+  "hyp": "تو மہرے سام نے کتنے لوگ ہیں",
+  "wer": 1.4,
+  "lat_s": 0.129
+ },
+ {
+  "set": "real",
+  "model": "base",
+  "lang": "hinglish",
+  "whisper_lang": "hi",
   "id": "hinglish12",
   "ref": "Kya tumhe table par cup dikh raha hai?",
-  "hyp": "ták pao, a k comment dich Wow, I know I'm not available but the frор확, I'm en A, what I want to get now is, I have recommended everything in a case of corruption, I have already dh bye guys im nonon, you guys I got the entire orientation on cop Info am also on show go on, some performance, you guys can respond There is a voice. Yeah",
-  "wer": 8.875,
-  "lat_s": 1.301
+  "hyp": "کیا تمہل்டேன்றால் காப்படிக்காயாம்?",
+  "wer": 1.625,
+  "lat_s": 0.177
  },
  {
   "set": "real",
@@ -604,9 +604,9 @@
   "whisper_lang": "hi",
   "id": "hinglish13",
   "ref": "Thoda soft music play karo.",
-  "hyp": "..",
+  "hyp": "THOUSA OFF TO MUSIC PLAYCARE",
   "wer": 1.0,
-  "lat_s": 0.965
+  "lat_s": 2.76
  },
  {
   "set": "real",
@@ -615,9 +615,9 @@
   "whisper_lang": "hi",
   "id": "hinglish14",
   "ref": "Paanch minute ka timer set karo.",
-  "hyp": "बक्टाह कर जजornsा का लूभुञुड 땈 अह व यह इडना भापाव मनु आदा",
-  "wer": 3.333,
-  "lat_s": 1.871
+  "hyp": "5 minutes timer set",
+  "wer": 0.667,
+  "lat_s": 0.075
  },
  {
   "set": "real",
@@ -626,9 +626,9 @@
   "whisper_lang": "hi",
   "id": "hinglish15",
   "ref": "Mere friend ko hello bolo.",
-  "hyp": "आज वे जो लो लो लो लो लो",
+  "hyp": "पर लो लो बो लो लो लो लो",
   "wer": 1.6,
-  "lat_s": 0.52
+  "lat_s": 0.464
  },
  {
   "set": "real",
@@ -637,9 +637,9 @@
   "whisper_lang": "hi",
   "id": "hinglish16",
   "ref": "India ki capital kya hai?",
-  "hyp": "...",
-  "wer": 1.0,
-  "lat_s": 1.29
+  "hyp": "India's capital",
+  "wer": 0.6,
+  "lat_s": 0.087
  },
  {
   "set": "real",
@@ -648,9 +648,9 @@
   "whisper_lang": "hi",
   "id": "hinglish17",
   "ref": "Please thoda slow bolo.",
-  "hyp": "तो लाश कलो बो लो",
-  "wer": 1.5,
-  "lat_s": 0.354
+  "hyp": "Please, slow, please.",
+  "wer": 0.5,
+  "lat_s": 0.097
  },
  {
   "set": "real",
@@ -659,9 +659,9 @@
   "whisper_lang": "hi",
   "id": "hinglish18",
   "ref": "Meri taraf dekho.",
-  "hyp": "پر لگی ترار ریکہ",
-  "wer": 1.333,
-  "lat_s": 0.497
+  "hyp": "میری تلوف دیکھو",
+  "wer": 1.0,
+  "lat_s": 0.095
  },
  {
   "set": "real",
@@ -670,9 +670,9 @@
   "whisper_lang": "hi",
   "id": "hinglish19",
   "ref": "Kitchen mein jao aur wahin wait karo.",
-  "hyp": "جہو رو جو گئےٹر",
-  "wer": 1.0,
-  "lat_s": 0.856
+  "hyp": "kechan may jao aur bhaiy vayet karo",
+  "wer": 0.571,
+  "lat_s": 0.124
  },
  {
   "set": "real",
@@ -681,9 +681,9 @@
   "whisper_lang": "hi",
   "id": "hinglish20",
   "ref": "Thank you, bas itna hi tha.",
-  "hyp": "بسکے پنان",
-  "wer": 1.0,
-  "lat_s": 0.138
+  "hyp": "Thank you, Basit Naida.",
+  "wer": 0.667,
+  "lat_s": 0.081
  },
  {
   "summary": true,
@@ -692,11 +692,11 @@
   "lang": "hinglish",
   "whisper_lang": "hi",
   "n": 20,
-  "wer_pct": 160.0,
-  "lat_median_s": 0.665,
-  "lat_p95_s": 2.314,
-  "rtf_median": 0.284,
-  "ram_mb": 241
+  "wer_pct": 88.3,
+  "lat_median_s": 0.119,
+  "lat_p95_s": 2.76,
+  "rtf_median": 0.03,
+  "ram_mb": 239
  },
  {
   "set": "real",
@@ -705,9 +705,9 @@
   "whisper_lang": "en",
   "id": "hinglish01",
   "ref": "G1, kal ka weather kya hai?",
-  "hyp": "Call the call to the river tonight.",
-  "wer": 1.167,
-  "lat_s": 0.146
+  "hyp": "Yes, Man. What is the room for tomorrow?",
+  "wer": 1.333,
+  "lat_s": 0.162
  },
  {
   "set": "real",
@@ -716,9 +716,9 @@
   "whisper_lang": "en",
   "id": "hinglish02",
   "ref": "G1, do step aage jao aur phir ruk jao.",
-  "hyp": "(speaking in foreign language)",
+  "hyp": "Live, go to your friends and then go.",
   "wer": 1.0,
-  "lat_s": 0.096
+  "lat_s": 0.087
  },
  {
   "set": "real",
@@ -727,9 +727,9 @@
   "whisper_lang": "en",
   "id": "hinglish03",
   "ref": "Light on kar do.",
-  "hyp": "Thank you.",
-  "wer": 1.0,
-  "lat_s": 0.085
+  "hyp": "Light on",
+  "wer": 0.5,
+  "lat_s": 0.08
  },
  {
   "set": "real",
@@ -738,9 +738,9 @@
   "whisper_lang": "en",
   "id": "hinglish04",
   "ref": "Light band kar do please.",
-  "hyp": "Light burn, Carlton please.",
+  "hyp": "Light Bandar Karadho, please.",
   "wer": 0.6,
-  "lat_s": 0.132
+  "lat_s": 0.083
  },
  {
   "set": "real",
@@ -749,9 +749,9 @@
   "whisper_lang": "en",
   "id": "hinglish05",
   "ref": "Abhi time kya hua hai?",
-  "hyp": "your work.",
+  "hyp": "What happened now?",
   "wer": 1.0,
-  "lat_s": 0.081
+  "lat_s": 0.074
  },
  {
   "set": "real",
@@ -760,9 +760,9 @@
   "whisper_lang": "en",
   "id": "hinglish06",
   "ref": "Mujhe ek chhota sa joke sunao.",
-  "hyp": "(speaking in foreign language)",
-  "wer": 1.0,
-  "lat_s": 0.084
+  "hyp": "I want to hear a small joke.",
+  "wer": 1.167,
+  "lat_s": 0.082
  },
  {
   "set": "real",
@@ -771,9 +771,9 @@
   "whisper_lang": "en",
   "id": "hinglish07",
   "ref": "Tum kaun ho, G1?",
-  "hyp": "[BLANK_AUDIO]",
+  "hyp": "You who are alive?",
   "wer": 1.0,
-  "lat_s": 0.076
+  "lat_s": 0.077
  },
  {
   "set": "real",
@@ -782,8 +782,8 @@
   "whisper_lang": "en",
   "id": "hinglish08",
   "ref": "Ruko, abhi stop karo.",
-  "hyp": "I wish God for them.",
-  "wer": 1.25,
+  "hyp": "Stop. Stop right now.",
+  "wer": 1.0,
   "lat_s": 0.078
  },
  {
@@ -793,9 +793,9 @@
   "whisper_lang": "en",
   "id": "hinglish09",
   "ref": "Thoda peeche aao.",
-  "hyp": "[BLANK_AUDIO]",
+  "hyp": "Tula biciau!",
   "wer": 1.0,
-  "lat_s": 0.076
+  "lat_s": 0.088
  },
  {
   "set": "real",
@@ -804,9 +804,9 @@
   "whisper_lang": "en",
   "id": "hinglish10",
   "ref": "Left mudo aur phir right mudo.",
-  "hyp": "just a little more or two right?",
-  "wer": 1.167,
-  "lat_s": 0.108
+  "hyp": "Left window or film right window.",
+  "wer": 0.667,
+  "lat_s": 0.08
  },
  {
   "set": "real",
@@ -815,9 +815,9 @@
   "whisper_lang": "en",
   "id": "hinglish11",
   "ref": "Tumhare saamne kitne log hain?",
-  "hyp": "[INAUDIBLE]",
-  "wer": 1.0,
-  "lat_s": 0.082
+  "hyp": "How many people are there in front of you?",
+  "wer": 1.8,
+  "lat_s": 0.083
  },
  {
   "set": "real",
@@ -826,9 +826,9 @@
   "whisper_lang": "en",
   "id": "hinglish12",
   "ref": "Kya tumhe table par cup dikh raha hai?",
-  "hyp": "table per copy track.",
+  "hyp": "Can you see the cup on the table?",
   "wer": 0.875,
-  "lat_s": 0.089
+  "lat_s": 0.083
  },
  {
   "set": "real",
@@ -837,9 +837,9 @@
   "whisper_lang": "en",
   "id": "hinglish13",
   "ref": "Thoda soft music play karo.",
-  "hyp": "[BLANK_AUDIO]",
+  "hyp": "Play a little soft music.",
   "wer": 1.0,
-  "lat_s": 0.075
+  "lat_s": 0.077
  },
  {
   "set": "real",
@@ -848,9 +848,9 @@
   "whisper_lang": "en",
   "id": "hinglish14",
   "ref": "Paanch minute ka timer set karo.",
-  "hyp": "time of the school.",
+  "hyp": "Set the timer for 5 minutes.",
   "wer": 1.0,
-  "lat_s": 0.103
+  "lat_s": 0.079
  },
  {
   "set": "real",
@@ -859,9 +859,9 @@
   "whisper_lang": "en",
   "id": "hinglish15",
   "ref": "Mere friend ko hello bolo.",
-  "hyp": "Hello, hello, hello.",
-  "wer": 0.8,
-  "lat_s": 0.082
+  "hyp": "My friend go hello, Bulu.",
+  "wer": 0.6,
+  "lat_s": 0.095
  },
  {
   "set": "real",
@@ -870,9 +870,9 @@
   "whisper_lang": "en",
   "id": "hinglish16",
   "ref": "India ki capital kya hai?",
-  "hyp": "Okay.",
-  "wer": 1.0,
-  "lat_s": 0.08
+  "hyp": "India's capital?",
+  "wer": 0.6,
+  "lat_s": 0.086
  },
  {
   "set": "real",
@@ -881,9 +881,9 @@
   "whisper_lang": "en",
   "id": "hinglish17",
   "ref": "Please thoda slow bolo.",
-  "hyp": "This is a little slow, but...",
-  "wer": 1.25,
-  "lat_s": 0.091
+  "hyp": "Please, slow down a little.",
+  "wer": 1.0,
+  "lat_s": 0.079
  },
  {
   "set": "real",
@@ -892,9 +892,9 @@
   "whisper_lang": "en",
   "id": "hinglish18",
   "ref": "Meri taraf dekho.",
-  "hyp": "[inaudible]",
-  "wer": 1.0,
-  "lat_s": 0.086
+  "hyp": "Military of the go.",
+  "wer": 1.333,
+  "lat_s": 0.088
  },
  {
   "set": "real",
@@ -903,9 +903,9 @@
   "whisper_lang": "en",
   "id": "hinglish19",
   "ref": "Kitchen mein jao aur wahin wait karo.",
-  "hyp": "(speaking in foreign language)",
-  "wer": 1.0,
-  "lat_s": 0.078
+  "hyp": "Go to the kitchen and wait there.",
+  "wer": 0.857,
+  "lat_s": 0.08
  },
  {
   "set": "real",
@@ -914,9 +914,9 @@
   "whisper_lang": "en",
   "id": "hinglish20",
   "ref": "Thank you, bas itna hi tha.",
-  "hyp": "[BLANK_AUDIO]",
-  "wer": 1.0,
-  "lat_s": 0.076
+  "hyp": "Thank you.",
+  "wer": 0.667,
+  "lat_s": 0.073
  },
  {
   "summary": true,
@@ -925,11 +925,11 @@
   "lang": "hinglish",
   "whisper_lang": "en",
   "n": 20,
-  "wer_pct": 100.5,
-  "lat_median_s": 0.083,
-  "lat_p95_s": 0.146,
-  "rtf_median": 0.046,
-  "ram_mb": 247
+  "wer_pct": 95.0,
+  "lat_median_s": 0.081,
+  "lat_p95_s": 0.162,
+  "rtf_median": 0.018,
+  "ram_mb": 239
  },
  {
   "set": "real",
@@ -938,9 +938,9 @@
   "whisper_lang": "en",
   "id": "en01",
   "ref": "What is the weather like today?",
-  "hyp": "[BLANK_AUDIO]",
-  "wer": 1.0,
-  "lat_s": 0.265
+  "hyp": "What is the weather like today?",
+  "wer": 0.0,
+  "lat_s": 0.282
  },
  {
   "set": "real",
@@ -949,9 +949,9 @@
   "whisper_lang": "en",
   "id": "en02",
   "ref": "Please move forward two steps and then stop.",
-  "hyp": "Please move forward two steps and then stop.",
-  "wer": 0.0,
-  "lat_s": 0.289
+  "hyp": "Please move forward two steps and then stop. Please move forward two steps and then stop.",
+  "wer": 1.0,
+  "lat_s": 0.349
  },
  {
   "set": "real",
@@ -960,9 +960,9 @@
   "whisper_lang": "en",
   "id": "en03",
   "ref": "Turn on the light.",
-  "hyp": "on the mat.",
-  "wer": 0.5,
-  "lat_s": 0.26
+  "hyp": "Turn on the light. Turn on the light.",
+  "wer": 1.0,
+  "lat_s": 0.302
  },
  {
   "set": "real",
@@ -971,9 +971,9 @@
   "whisper_lang": "en",
   "id": "en04",
   "ref": "Turn off the light.",
-  "hyp": "of the light.",
-  "wer": 0.5,
-  "lat_s": 0.259
+  "hyp": "Turn off the light. Turn off the light.",
+  "wer": 1.0,
+  "lat_s": 0.301
  },
  {
   "set": "real",
@@ -982,9 +982,9 @@
   "whisper_lang": "en",
   "id": "en05",
   "ref": "What time is it?",
-  "hyp": "Thank you.",
-  "wer": 1.0,
-  "lat_s": 0.253
+  "hyp": "What time is it?",
+  "wer": 0.0,
+  "lat_s": 0.275
  },
  {
   "set": "real",
@@ -993,9 +993,9 @@
   "whisper_lang": "en",
   "id": "en06",
   "ref": "Tell me a short joke.",
-  "hyp": "I thought you do.",
-  "wer": 1.0,
-  "lat_s": 0.265
+  "hyp": "Tell me a short joke.",
+  "wer": 0.0,
+  "lat_s": 0.281
  },
  {
   "set": "real",
@@ -1004,9 +1004,9 @@
   "whisper_lang": "en",
   "id": "en07",
   "ref": "Who are you?",
-  "hyp": "Why?",
-  "wer": 1.0,
-  "lat_s": 0.247
+  "hyp": "Who are you?",
+  "wer": 0.0,
+  "lat_s": 0.268
  },
  {
   "set": "real",
@@ -1015,9 +1015,9 @@
   "whisper_lang": "en",
   "id": "en08",
   "ref": "Stop right now.",
-  "hyp": "Stop right now.",
-  "wer": 0.0,
-  "lat_s": 0.26
+  "hyp": "Stop right now. Stop right now.",
+  "wer": 1.0,
+  "lat_s": 0.288
  },
  {
   "set": "real",
@@ -1026,9 +1026,9 @@
   "whisper_lang": "en",
   "id": "en09",
   "ref": "Move back a little.",
-  "hyp": "back a little",
-  "wer": 0.25,
-  "lat_s": 0.259
+  "hyp": "Move back a little.",
+  "wer": 0.0,
+  "lat_s": 0.271
  },
  {
   "set": "real",
@@ -1037,9 +1037,9 @@
   "whisper_lang": "en",
   "id": "en10",
   "ref": "Turn left and then turn right.",
-  "hyp": "left and then turn right",
-  "wer": 0.167,
-  "lat_s": 0.27
+  "hyp": "Turn left and then turn right. Turn left and then turn right.",
+  "wer": 1.0,
+  "lat_s": 0.325
  },
  {
   "set": "real",
@@ -1048,9 +1048,9 @@
   "whisper_lang": "en",
   "id": "en11",
   "ref": "How many people are in front of you?",
-  "hyp": "people are in front of you.",
-  "wer": 0.25,
-  "lat_s": 0.277
+  "hyp": "How many people are in front of you?",
+  "wer": 0.0,
+  "lat_s": 0.287
  },
  {
   "set": "real",
@@ -1059,9 +1059,9 @@
   "whisper_lang": "en",
   "id": "en12",
   "ref": "Can you see a cup on the table?",
-  "hyp": "Yes, yes, cut on the table.",
-  "wer": 0.625,
-  "lat_s": 0.284
+  "hyp": "Can you see a cup on the table?",
+  "wer": 0.0,
+  "lat_s": 0.294
  },
  {
   "set": "real",
@@ -1070,9 +1070,9 @@
   "whisper_lang": "en",
   "id": "en13",
   "ref": "Play some soft music.",
-  "hyp": "and talk to music.",
-  "wer": 0.75,
-  "lat_s": 0.303
+  "hyp": "Play some soft music",
+  "wer": 0.0,
+  "lat_s": 0.266
  },
  {
   "set": "real",
@@ -1081,9 +1081,9 @@
   "whisper_lang": "en",
   "id": "en14",
   "ref": "Set a timer for five minutes.",
-  "hyp": "- I'm a deployment.",
-  "wer": 1.0,
-  "lat_s": 0.317
+  "hyp": "Set the timer for five minutes.",
+  "wer": 0.167,
+  "lat_s": 0.288
  },
  {
   "set": "real",
@@ -1092,9 +1092,9 @@
   "whisper_lang": "en",
   "id": "en15",
   "ref": "Say hello to my friend.",
-  "hyp": "to my friend.",
-  "wer": 0.4,
-  "lat_s": 0.261
+  "hyp": "Say hello to my friend.",
+  "wer": 0.0,
+  "lat_s": 0.274
  },
  {
   "set": "real",
@@ -1103,9 +1103,9 @@
   "whisper_lang": "en",
   "id": "en16",
   "ref": "What is the capital of India?",
-  "hyp": "the capital of India.",
-  "wer": 0.333,
-  "lat_s": 0.266
+  "hyp": "What is the capital of India? What is the capital of India?",
+  "wer": 1.0,
+  "lat_s": 0.326
  },
  {
   "set": "real",
@@ -1114,9 +1114,9 @@
   "whisper_lang": "en",
   "id": "en17",
   "ref": "Please speak a little slower.",
-  "hyp": "a little slower",
-  "wer": 0.4,
-  "lat_s": 0.255
+  "hyp": "Please speak a little slower.",
+  "wer": 0.0,
+  "lat_s": 0.277
  },
  {
   "set": "real",
@@ -1125,9 +1125,9 @@
   "whisper_lang": "en",
   "id": "en18",
   "ref": "Look at me.",
-  "hyp": "[BLANK_AUDIO]",
-  "wer": 1.0,
-  "lat_s": 0.272
+  "hyp": "Look at me.",
+  "wer": 0.0,
+  "lat_s": 0.263
  },
  {
   "set": "real",
@@ -1136,9 +1136,9 @@
   "whisper_lang": "en",
   "id": "en19",
   "ref": "Go to the kitchen and wait there.",
-  "hyp": "and wait there.",
-  "wer": 0.571,
-  "lat_s": 0.262
+  "hyp": "Go to the kitchen on Wednesday",
+  "wer": 0.429,
+  "lat_s": 0.276
  },
  {
   "set": "real",
@@ -1147,9 +1147,9 @@
   "whisper_lang": "en",
   "id": "en20",
   "ref": "Thank you, that is all.",
-  "hyp": "Thank you.",
-  "wer": 0.6,
-  "lat_s": 0.256
+  "hyp": "Thank you, that is all.",
+  "wer": 0.0,
+  "lat_s": 0.283
  },
  {
   "summary": true,
@@ -1158,11 +1158,11 @@
   "lang": "en",
   "whisper_lang": "en",
   "n": 20,
-  "wer_pct": 56.7,
-  "lat_median_s": 0.263,
-  "lat_p95_s": 0.317,
-  "rtf_median": 0.158,
-  "ram_mb": 471
+  "wer_pct": 33.0,
+  "lat_median_s": 0.282,
+  "lat_p95_s": 0.349,
+  "rtf_median": 0.045,
+  "ram_mb": 427
  },
  {
   "set": "real",
@@ -1171,9 +1171,9 @@
   "whisper_lang": "hi",
   "id": "hi01",
   "ref": "आज मौसम कैसा है?",
-  "hyp": "वो सम के सा हैं",
-  "wer": 0.333,
-  "lat_s": 0.305
+  "hyp": "आज मुसम कैसा है",
+  "wer": 0.0,
+  "lat_s": 0.318
  },
  {
   "set": "real",
@@ -1182,9 +1182,9 @@
   "whisper_lang": "hi",
   "id": "hi02",
   "ref": "कृपया दो कदम आगे बढ़ो और फिर रुक जाओ।",
-  "hyp": "अगर बड़े और खिर रुग्चा",
-  "wer": 0.769,
-  "lat_s": 0.401
+  "hyp": "खरप्या दो कदम आगे बड़ा हैं और फेर रुग जाएं",
+  "wer": 0.462,
+  "lat_s": 2.346
  },
  {
   "set": "real",
@@ -1193,9 +1193,9 @@
   "whisper_lang": "hi",
   "id": "hi03",
   "ref": "बत्ती जला दो।",
-  "hyp": "अगर आद़",
-  "wer": 1.0,
-  "lat_s": 7.3
+  "hyp": "बद्ती जलादो",
+  "wer": 0.25,
+  "lat_s": 0.324
  },
  {
   "set": "real",
@@ -1204,9 +1204,9 @@
   "whisper_lang": "hi",
   "id": "hi04",
   "ref": "बत्ती बंद कर दो।",
-  "hyp": "बत्ती बन्द कर्दे",
-  "wer": 0.167,
-  "lat_s": 0.335
+  "hyp": "बत्ती बांद करदो",
+  "wer": 0.333,
+  "lat_s": 0.342
  },
  {
   "set": "real",
@@ -1215,9 +1215,9 @@
   "whisper_lang": "hi",
   "id": "hi05",
   "ref": "अभी समय क्या हुआ है?",
-  "hyp": "भी ताँवाई क्या वाई?",
-  "wer": 1.0,
-  "lat_s": 4.648
+  "hyp": "अबी समें क्या हुए",
+  "wer": 0.571,
+  "lat_s": 0.346
  },
  {
   "set": "real",
@@ -1226,9 +1226,9 @@
   "whisper_lang": "hi",
   "id": "hi06",
   "ref": "मुझे एक छोटा सा चुटकुला सुनाओ।",
-  "hyp": "तो दे ये ये चोटा सा च्वट्खुला सुन्रों",
-  "wer": 0.667,
-  "lat_s": 0.476
+  "hyp": "मुझे एक चोटा सच चुटकला सुना हो",
+  "wer": 0.417,
+  "lat_s": 0.44
  },
  {
   "set": "real",
@@ -1237,9 +1237,9 @@
   "whisper_lang": "hi",
   "id": "hi07",
   "ref": "तुम कौन हो?",
-  "hyp": "雖然 और लम कोलो",
-  "wer": 1.0,
-  "lat_s": 10.545
+  "hyp": "तुम कान हो",
+  "wer": 0.0,
+  "lat_s": 0.297
  },
  {
   "set": "real",
@@ -1248,9 +1248,9 @@
   "whisper_lang": "hi",
   "id": "hi08",
   "ref": "अभी रुक जाओ।",
-  "hyp": "भी नोग़ाँ",
-  "wer": 1.0,
-  "lat_s": 7.662
+  "hyp": "अभी रुग जाओ",
+  "wer": 0.2,
+  "lat_s": 0.328
  },
  {
   "set": "real",
@@ -1259,9 +1259,9 @@
   "whisper_lang": "hi",
   "id": "hi09",
   "ref": "थोड़ा पीछे आओ।",
-  "hyp": "और ख़रiencies घबते णुवेской, मेसदार विठी का क्या? अऩ Su. pin перट्रादे मैं सायँ.",
-  "wer": 4.8,
-  "lat_s": 7.801
+  "hyp": "तोरा भी च्याँ",
+  "wer": 1.0,
+  "lat_s": 0.332
  },
  {
   "set": "real",
@@ -1270,9 +1270,9 @@
   "whisper_lang": "hi",
   "id": "hi10",
   "ref": "बाएं मुड़ो और फिर दाएं मुड़ो।",
-  "hyp": "अआई मुडों आई मुडों",
-  "wer": 0.636,
-  "lat_s": 0.312
+  "hyp": "बाय मुडो और फिर दाय मुडो",
+  "wer": 0.182,
+  "lat_s": 0.4
  },
  {
   "set": "real",
@@ -1281,9 +1281,9 @@
   "whisper_lang": "hi",
   "id": "hi11",
   "ref": "तुम्हारे सामने कितने लोग हैं?",
-  "hyp": "अगरे सामने किपने लोग",
-  "wer": 0.545,
-  "lat_s": 0.305
+  "hyp": "तुमारे सामने कितने लोग है",
+  "wer": 0.091,
+  "lat_s": 0.383
  },
  {
   "set": "real",
@@ -1292,9 +1292,9 @@
   "whisper_lang": "hi",
   "id": "hi12",
   "ref": "क्या तुम्हें मेज़ पर कप दिखता है?",
-  "hyp": "भी बदिखता है",
-  "wer": 0.833,
-  "lat_s": 0.435
+  "hyp": "क्या तुमे मेज पर कब दिकता है? क्या तुमे मेज पर कब दिकता है?",
+  "wer": 1.0,
+  "lat_s": 1.276
  },
  {
   "set": "real",
@@ -1303,9 +1303,9 @@
   "whisper_lang": "hi",
   "id": "hi13",
   "ref": "कुछ धीमा संगीत बजाओ।",
-  "hyp": "भट्वा संगी तो बजाँ",
-  "wer": 0.556,
-  "lat_s": 1.8
+  "hyp": "कुछ दीमा संगीत बजाओ",
+  "wer": 0.111,
+  "lat_s": 0.314
  },
  {
   "set": "real",
@@ -1314,9 +1314,9 @@
   "whisper_lang": "hi",
   "id": "hi14",
   "ref": "पाँच मिनट का टाइमर लगाओ।",
-  "hyp": "मत्मेल आत्रा प् grounding你.",
-  "wer": 0.889,
-  "lat_s": 3.98
+  "hyp": "पाज मेंट का ताईमर लगाओ",
+  "wer": 0.444,
+  "lat_s": 0.324
  },
  {
   "set": "real",
@@ -1325,9 +1325,9 @@
   "whisper_lang": "hi",
   "id": "hi15",
   "ref": "मेरे दोस्त को नमस्ते कहो।",
-  "hyp": "जोच्ट पर ममच्टे को",
-  "wer": 1.0,
-  "lat_s": 1.837
+  "hyp": "मेरे दोस्त को नमस्ते कहो",
+  "wer": 0.0,
+  "lat_s": 0.311
  },
  {
   "set": "real",
@@ -1336,9 +1336,9 @@
   "whisper_lang": "hi",
   "id": "hi16",
   "ref": "भारत की राजधानी क्या है?",
-  "hyp": "बारवकि राज़ा नीक रेए",
-  "wer": 0.667,
-  "lat_s": 0.379
+  "hyp": "बारत की राजदानी क्या है",
+  "wer": 0.222,
+  "lat_s": 0.314
  },
  {
   "set": "real",
@@ -1347,9 +1347,9 @@
   "whisper_lang": "hi",
   "id": "hi17",
   "ref": "कृपया थोड़ा धीरे बोलो।",
-  "hyp": "तो आप्टें तोँ लग दिजे मुलों",
-  "wer": 1.0,
-  "lat_s": 0.424
+  "hyp": "करप्या थोडा दीरे बोलो",
+  "wer": 0.375,
+  "lat_s": 0.314
  },
  {
   "set": "real",
@@ -1358,9 +1358,9 @@
   "whisper_lang": "hi",
   "id": "hi18",
   "ref": "मेरी तरफ देखो।",
-  "hyp": "तरब देखो",
-  "wer": 0.6,
-  "lat_s": 0.3
+  "hyp": "मेरी तरव देखो",
+  "wer": 0.2,
+  "lat_s": 0.284
  },
  {
   "set": "real",
@@ -1369,9 +1369,9 @@
   "whisper_lang": "hi",
   "id": "hi19",
   "ref": "रसोई में जाओ और वहीं इंतज़ार करो।",
-  "hyp": "रव सो इमेंजाए़ और वहींगी लिखाजार गा",
-  "wer": 0.818,
-  "lat_s": 2.284
+  "hyp": "रसुई में जाँ और वहीं तट्जार करो",
+  "wer": 0.273,
+  "lat_s": 0.356
  },
  {
   "set": "real",
@@ -1380,9 +1380,9 @@
   "whisper_lang": "hi",
   "id": "hi20",
   "ref": "धन्यवाद, बस इतना ही।",
-  "hyp": "आप आप यद्दानें",
-  "wer": 1.0,
-  "lat_s": 2.109
+  "hyp": "दन्नेवाद बस यट्रा ही",
+  "wer": 0.833,
+  "lat_s": 0.314
  },
  {
   "summary": true,
@@ -1391,11 +1391,11 @@
   "lang": "hi",
   "whisper_lang": "hi",
   "n": 20,
-  "wer_pct": 96.4,
-  "lat_median_s": 1.138,
-  "lat_p95_s": 10.545,
-  "rtf_median": 0.492,
-  "ram_mb": 472
+  "wer_pct": 34.8,
+  "lat_median_s": 0.326,
+  "lat_p95_s": 2.346,
+  "rtf_median": 0.08,
+  "ram_mb": 476
  },
  {
   "set": "real",
@@ -1404,9 +1404,9 @@
   "whisper_lang": "hi",
   "id": "hinglish01",
   "ref": "G1, kal ka weather kya hai?",
-  "hyp": "अगर तेख्छा बिज़्र किना हि",
-  "wer": 1.667,
-  "lat_s": 7.993
+  "hyp": "जीवन, कल का विदर क्या है?",
+  "wer": 1.5,
+  "lat_s": 0.372
  },
  {
   "set": "real",
@@ -1415,9 +1415,9 @@
   "whisper_lang": "hi",
   "id": "hinglish02",
   "ref": "G1, do step aage jao aur phir ruk jao.",
-  "hyp": "तो तो पागे जाँ और थोंग जाँ",
-  "wer": 1.0,
-  "lat_s": 0.408
+  "hyp": "जीवन दोश्टेप आगे जाएव और फिर रुग जाएव",
+  "wer": 1.778,
+  "lat_s": 0.514
  },
  {
   "set": "real",
@@ -1426,9 +1426,9 @@
   "whisper_lang": "hi",
   "id": "hinglish03",
   "ref": "Light on kar do.",
-  "hyp": "अगर दो",
-  "wer": 1.0,
-  "lat_s": 0.279
+  "hyp": "लाई तोंगर दो",
+  "wer": 1.25,
+  "lat_s": 0.286
  },
  {
   "set": "real",
@@ -1437,9 +1437,9 @@
   "whisper_lang": "hi",
   "id": "hinglish04",
   "ref": "Light band kar do please.",
-  "hyp": "रइद बार्ण्खाँ दो प्लीज",
+  "hyp": "लिएट बन्द कर दो प्लीज",
   "wer": 1.8,
-  "lat_s": 0.401
+  "lat_s": 0.318
  },
  {
   "set": "real",
@@ -1448,9 +1448,9 @@
   "whisper_lang": "hi",
   "id": "hinglish05",
   "ref": "Abhi time kya hua hai?",
-  "hyp": "अगर वर",
-  "wer": 1.0,
-  "lat_s": 0.282
+  "hyp": "अब यह ताएम क्या हुए",
+  "wer": 1.6,
+  "lat_s": 0.307
  },
  {
   "set": "real",
@@ -1459,9 +1459,9 @@
   "whisper_lang": "hi",
   "id": "hinglish06",
   "ref": "Mujhe ek chhota sa joke sunao.",
-  "hyp": "तो तागर जोग स़ाव",
-  "wer": 1.167,
-  "lat_s": 0.342
+  "hyp": "मुझे एक चोता से जोग सुना हो",
+  "wer": 1.833,
+  "lat_s": 0.33
  },
  {
   "set": "real",
@@ -1470,9 +1470,9 @@
   "whisper_lang": "hi",
   "id": "hinglish07",
   "ref": "Tum kaun ho, G1?",
-  "hyp": "अगर आँए आँए वाँगे अगर",
-  "wer": 2.0,
-  "lat_s": 4.165
+  "hyp": "तुम कोन हो जीवन?",
+  "wer": 1.75,
+  "lat_s": 0.295
  },
  {
   "set": "real",
@@ -1481,9 +1481,9 @@
   "whisper_lang": "hi",
   "id": "hinglish08",
   "ref": "Ruko, abhi stop karo.",
-  "hyp": "अविस्टाँ करो",
-  "wer": 1.0,
-  "lat_s": 0.328
+  "hyp": "रुको अबी श्टोब करो",
+  "wer": 1.75,
+  "lat_s": 0.31
  },
  {
   "set": "real",
@@ -1492,9 +1492,9 @@
   "whisper_lang": "hi",
   "id": "hinglish09",
   "ref": "Thoda peeche aao.",
-  "hyp": "आँश़ा एगा",
-  "wer": 1.0,
-  "lat_s": 7.474
+  "hyp": "तोड़ा भी चाँ",
+  "wer": 1.333,
+  "lat_s": 0.288
  },
  {
   "set": "real",
@@ -1503,9 +1503,9 @@
   "whisper_lang": "hi",
   "id": "hinglish10",
   "ref": "Left mudo aur phir right mudo.",
-  "hyp": "अज़ेख वोड़ा वो अर्गे राएग वोड़ा",
-  "wer": 1.833,
-  "lat_s": 4.422
+  "hyp": "लेफ्ट मुडो वर फिर राइट मुडो",
+  "wer": 2.0,
+  "lat_s": 0.353
  },
  {
   "set": "real",
@@ -1514,9 +1514,9 @@
   "whisper_lang": "hi",
   "id": "hinglish11",
   "ref": "Tumhare saamne kitne log hain?",
-  "hyp": "याँ ताई सामने कि ताई लोग है",
-  "wer": 2.2,
-  "lat_s": 1.897
+  "hyp": "तुमारे सबने कितने लोग है",
+  "wer": 1.8,
+  "lat_s": 0.32
  },
  {
   "set": "real",
@@ -1525,9 +1525,9 @@
   "whisper_lang": "hi",
   "id": "hinglish12",
   "ref": "Kya tumhe table par cup dikh raha hai?",
-  "hyp": "अगर या देखाल पर काभ दिखार",
-  "wer": 1.375,
-  "lat_s": 7.182
+  "hyp": "तो में तेबल पर कब दिखरा हैं?",
+  "wer": 1.125,
+  "lat_s": 0.335
  },
  {
   "set": "real",
@@ -1536,9 +1536,9 @@
   "whisper_lang": "hi",
   "id": "hinglish13",
   "ref": "Thoda soft music play karo.",
-  "hyp": "दुक्छाए। उच्ाका़ई सबघराँ सु अधकाशन MARC",
-  "wer": 2.4,
-  "lat_s": 11.075
+  "hyp": "तोड़ा सोफ तो मुँआ़िए प्ले करो",
+  "wer": 2.2,
+  "lat_s": 2.899
  },
  {
   "set": "real",
@@ -1547,9 +1547,9 @@
   "whisper_lang": "hi",
   "id": "hinglish14",
   "ref": "Paanch minute ka timer set karo.",
-  "hyp": "आँश़्ाँ ताईमर्ज़्फरु",
-  "wer": 1.0,
-  "lat_s": 4.667
+  "hyp": "पाज मिनेद का ताईमर सेट करू",
+  "wer": 1.833,
+  "lat_s": 0.333
  },
  {
   "set": "real",
@@ -1558,9 +1558,9 @@
   "whisper_lang": "hi",
   "id": "hinglish15",
   "ref": "Mere friend ko hello bolo.",
-  "hyp": "आदर प्रन्गो हलो बुलो",
-  "wer": 1.4,
-  "lat_s": 1.881
+  "hyp": "मेरे फ्रेंट को लो बुलो",
+  "wer": 1.8,
+  "lat_s": 0.314
  },
  {
   "set": "real",
@@ -1569,9 +1569,9 @@
   "whisper_lang": "hi",
   "id": "hinglish16",
   "ref": "India ki capital kya hai?",
-  "hyp": "अगर थाबग़व गर",
-  "wer": 1.0,
-  "lat_s": 1.197
+  "hyp": "अद्या की काप्तल क्या है",
+  "wer": 1.8,
+  "lat_s": 0.316
  },
  {
   "set": "real",
@@ -1580,9 +1580,9 @@
   "whisper_lang": "hi",
   "id": "hinglish17",
   "ref": "Please thoda slow bolo.",
-  "hyp": "तोरा श्लोगोलो",
-  "wer": 1.5,
-  "lat_s": 0.284
+  "hyp": "प्लीस थोडा स्लो बोलो",
+  "wer": 2.25,
+  "lat_s": 0.308
  },
  {
   "set": "real",
@@ -1591,9 +1591,9 @@
   "whisper_lang": "hi",
   "id": "hinglish18",
   "ref": "Meri taraf dekho.",
-  "hyp": "ब्यदिट तरद लिएखो",
-  "wer": 2.0,
-  "lat_s": 4.857
+  "hyp": "मेरी तरव देखो",
+  "wer": 1.667,
+  "lat_s": 0.291
  },
  {
   "set": "real",
@@ -1602,9 +1602,9 @@
   "whisper_lang": "hi",
   "id": "hinglish19",
   "ref": "Kitchen mein jao aur wahin wait karo.",
-  "hyp": "यावर वह न्गेखा",
-  "wer": 1.0,
-  "lat_s": 0.499
+  "hyp": "केचन में जाँ और वही बेट करो",
+  "wer": 1.286,
+  "lat_s": 0.325
  },
  {
   "set": "real",
@@ -1613,9 +1613,9 @@
   "whisper_lang": "hi",
   "id": "hinglish20",
   "ref": "Thank you, bas itna hi tha.",
-  "hyp": "बस कितना हैं",
-  "wer": 1.0,
-  "lat_s": 0.27
+  "hyp": "तांक्य। बस यतना ही ता",
+  "wer": 1.167,
+  "lat_s": 0.305
  },
  {
   "summary": true,
@@ -1624,11 +1624,11 @@
   "lang": "hinglish",
   "whisper_lang": "hi",
   "n": 20,
-  "wer_pct": 141.7,
-  "lat_median_s": 1.539,
-  "lat_p95_s": 11.075,
-  "rtf_median": 0.766,
-  "ram_mb": 474
+  "wer_pct": 167.6,
+  "lat_median_s": 0.317,
+  "lat_p95_s": 2.899,
+  "rtf_median": 0.069,
+  "ram_mb": 471
  },
  {
   "set": "real",
@@ -1637,9 +1637,9 @@
   "whisper_lang": "en",
   "id": "hinglish01",
   "ref": "G1, kal ka weather kya hai?",
-  "hyp": "(speaking in foreign language)",
+  "hyp": "Jeevan, what is tomorrow's plan?",
   "wer": 1.0,
-  "lat_s": 0.273
+  "lat_s": 0.298
  },
  {
   "set": "real",
@@ -1648,9 +1648,9 @@
   "whisper_lang": "en",
   "id": "hinglish02",
   "ref": "G1, do step aage jao aur phir ruk jao.",
-  "hyp": "Do step out of your way and then jump down.",
+  "hyp": "Jeevan, two steps ahead and then stop.",
   "wer": 1.0,
-  "lat_s": 0.374
+  "lat_s": 0.3
  },
  {
   "set": "real",
@@ -1659,9 +1659,9 @@
   "whisper_lang": "en",
   "id": "hinglish03",
   "ref": "Light on kar do.",
-  "hyp": "(speaking in foreign language)",
-  "wer": 1.0,
-  "lat_s": 0.272
+  "hyp": "Turn on the light.",
+  "wer": 0.75,
+  "lat_s": 0.267
  },
  {
   "set": "real",
@@ -1670,9 +1670,9 @@
   "whisper_lang": "en",
   "id": "hinglish04",
   "ref": "Light band kar do please.",
-  "hyp": "light button for the go please.",
-  "wer": 0.8,
-  "lat_s": 0.317
+  "hyp": "light band kar do please",
+  "wer": 0.0,
+  "lat_s": 0.266
  },
  {
   "set": "real",
@@ -1681,73 +1681,7 @@
   "whisper_lang": "en",
   "id": "hinglish05",
   "ref": "Abhi time kya hua hai?",
-  "hyp": "Take care of work.",
-  "wer": 1.0,
-  "lat_s": 0.268
- },
- {
-  "set": "real",
-  "model": "small",
-  "lang": "hinglish",
-  "whisper_lang": "en",
-  "id": "hinglish06",
-  "ref": "Mujhe ek chhota sa joke sunao.",
-  "hyp": "So that's a joke for now.",
-  "wer": 1.0,
-  "lat_s": 0.285
- },
- {
-  "set": "real",
-  "model": "small",
-  "lang": "hinglish",
-  "whisper_lang": "en",
-  "id": "hinglish07",
-  "ref": "Tum kaun ho, G1?",
-  "hyp": "[BLANK_AUDIO]",
-  "wer": 1.0,
-  "lat_s": 0.271
- },
- {
-  "set": "real",
-  "model": "small",
-  "lang": "hinglish",
-  "whisper_lang": "en",
-  "id": "hinglish08",
-  "ref": "Ruko, abhi stop karo.",
-  "hyp": "Now we stop here.",
-  "wer": 0.75,
-  "lat_s": 0.274
- },
- {
-  "set": "real",
-  "model": "small",
-  "lang": "hinglish",
-  "whisper_lang": "en",
-  "id": "hinglish09",
-  "ref": "Thoda peeche aao.",
-  "hyp": "video.",
-  "wer": 1.0,
-  "lat_s": 0.251
- },
- {
-  "set": "real",
-  "model": "small",
-  "lang": "hinglish",
-  "whisper_lang": "en",
-  "id": "hinglish10",
-  "ref": "Left mudo aur phir right mudo.",
-  "hyp": "left mode or right mode",
-  "wer": 0.667,
-  "lat_s": 0.265
- },
- {
-  "set": "real",
-  "model": "small",
-  "lang": "hinglish",
-  "whisper_lang": "en",
-  "id": "hinglish11",
-  "ref": "Tumhare saamne kitne log hain?",
-  "hyp": "(speaking in foreign language)",
+  "hyp": "What is the time now?",
   "wer": 1.0,
   "lat_s": 0.272
  },
@@ -1756,10 +1690,76 @@
   "model": "small",
   "lang": "hinglish",
   "whisper_lang": "en",
+  "id": "hinglish06",
+  "ref": "Mujhe ek chhota sa joke sunao.",
+  "hyp": "I want to hear a small joke",
+  "wer": 1.167,
+  "lat_s": 0.283
+ },
+ {
+  "set": "real",
+  "model": "small",
+  "lang": "hinglish",
+  "whisper_lang": "en",
+  "id": "hinglish07",
+  "ref": "Tum kaun ho, G1?",
+  "hyp": "Who are you?",
+  "wer": 1.0,
+  "lat_s": 0.265
+ },
+ {
+  "set": "real",
+  "model": "small",
+  "lang": "hinglish",
+  "whisper_lang": "en",
+  "id": "hinglish08",
+  "ref": "Ruko, abhi stop karo.",
+  "hyp": "Stop, stop now.",
+  "wer": 0.75,
+  "lat_s": 0.276
+ },
+ {
+  "set": "real",
+  "model": "small",
+  "lang": "hinglish",
+  "whisper_lang": "en",
+  "id": "hinglish09",
+  "ref": "Thoda peeche aao.",
+  "hyp": "A little bit more",
+  "wer": 1.333,
+  "lat_s": 0.273
+ },
+ {
+  "set": "real",
+  "model": "small",
+  "lang": "hinglish",
+  "whisper_lang": "en",
+  "id": "hinglish10",
+  "ref": "Left mudo aur phir right mudo.",
+  "hyp": "left mudu or right mudu",
+  "wer": 0.667,
+  "lat_s": 0.263
+ },
+ {
+  "set": "real",
+  "model": "small",
+  "lang": "hinglish",
+  "whisper_lang": "en",
+  "id": "hinglish11",
+  "ref": "Tumhare saamne kitne log hain?",
+  "hyp": "How many people are there in front of you?",
+  "wer": 1.8,
+  "lat_s": 0.27
+ },
+ {
+  "set": "real",
+  "model": "small",
+  "lang": "hinglish",
+  "whisper_lang": "en",
   "id": "hinglish12",
   "ref": "Kya tumhe table par cup dikh raha hai?",
-  "hyp": "table per cup",
-  "wer": 0.75,
+  "hyp": "Can you see the cup on the table?",
+  "wer": 0.875,
   "lat_s": 0.267
  },
  {
@@ -1769,9 +1769,9 @@
   "whisper_lang": "en",
   "id": "hinglish13",
   "ref": "Thoda soft music play karo.",
-  "hyp": "[BLANK_AUDIO]",
-  "wer": 1.0,
-  "lat_s": 0.263
+  "hyp": "Play some soft music",
+  "wer": 0.8,
+  "lat_s": 0.247
  },
  {
   "set": "real",
@@ -1780,9 +1780,9 @@
   "whisper_lang": "en",
   "id": "hinglish14",
   "ref": "Paanch minute ka timer set karo.",
-  "hyp": "the timer set for you.",
-  "wer": 0.833,
-  "lat_s": 0.289
+  "hyp": "Set the timer for 5 minutes.",
+  "wer": 1.0,
+  "lat_s": 0.255
  },
  {
   "set": "real",
@@ -1791,9 +1791,9 @@
   "whisper_lang": "en",
   "id": "hinglish15",
   "ref": "Mere friend ko hello bolo.",
-  "hyp": "Hello, my friend.",
+  "hyp": "Hello my friend",
   "wer": 1.0,
-  "lat_s": 0.254
+  "lat_s": 0.244
  },
  {
   "set": "real",
@@ -1802,9 +1802,9 @@
   "whisper_lang": "en",
   "id": "hinglish16",
   "ref": "India ki capital kya hai?",
-  "hyp": "Thank you, capitalists.",
+  "hyp": "What is the capital of India?",
   "wer": 1.0,
-  "lat_s": 0.292
+  "lat_s": 0.256
  },
  {
   "set": "real",
@@ -1813,9 +1813,9 @@
   "whisper_lang": "en",
   "id": "hinglish17",
   "ref": "Please thoda slow bolo.",
-  "hyp": "means slow volume",
-  "wer": 0.75,
-  "lat_s": 0.268
+  "hyp": "Please, slow down.",
+  "wer": 0.5,
+  "lat_s": 0.254
  },
  {
   "set": "real",
@@ -1824,9 +1824,9 @@
   "whisper_lang": "en",
   "id": "hinglish18",
   "ref": "Meri taraf dekho.",
-  "hyp": "very well.",
+  "hyp": "Look at me.",
   "wer": 1.0,
-  "lat_s": 0.276
+  "lat_s": 0.246
  },
  {
   "set": "real",
@@ -1835,9 +1835,9 @@
   "whisper_lang": "en",
   "id": "hinglish19",
   "ref": "Kitchen mein jao aur wahin wait karo.",
-  "hyp": "I'm gonna go over here and get some.",
-  "wer": 1.286,
-  "lat_s": 0.314
+  "hyp": "Go to the kitchen and wait there.",
+  "wer": 0.857,
+  "lat_s": 0.258
  },
  {
   "set": "real",
@@ -1846,9 +1846,9 @@
   "whisper_lang": "en",
   "id": "hinglish20",
   "ref": "Thank you, bas itna hi tha.",
-  "hyp": "That's all.",
-  "wer": 1.0,
-  "lat_s": 0.246
+  "hyp": "Thank you. That's all.",
+  "wer": 0.667,
+  "lat_s": 0.254
  },
  {
   "summary": true,
@@ -1857,10 +1857,10 @@
   "lang": "hinglish",
   "whisper_lang": "en",
   "n": 20,
-  "wer_pct": 94.2,
-  "lat_median_s": 0.272,
-  "lat_p95_s": 0.374,
-  "rtf_median": 0.146,
+  "wer_pct": 90.8,
+  "lat_median_s": 0.266,
+  "lat_p95_s": 0.3,
+  "rtf_median": 0.054,
   "ram_mb": 469
  },
  {
@@ -1870,9 +1870,9 @@
   "whisper_lang": "en",
   "id": "en01",
   "ref": "What is the weather like today?",
-  "hyp": "Bye-bye.",
-  "wer": 1.0,
-  "lat_s": 0.259
+  "hyp": "What is the weather like today?",
+  "wer": 0.0,
+  "lat_s": 0.288
  },
  {
   "set": "real",
@@ -1881,9 +1881,9 @@
   "whisper_lang": "en",
   "id": "en02",
   "ref": "Please move forward two steps and then stop.",
-  "hyp": "move forward two steps and then stop",
-  "wer": 0.125,
-  "lat_s": 0.277
+  "hyp": "Please move forward two steps and then stop. Please move forward two step and then stop.",
+  "wer": 1.0,
+  "lat_s": 0.349
  },
  {
   "set": "real",
@@ -1892,9 +1892,9 @@
   "whisper_lang": "en",
   "id": "en03",
   "ref": "Turn on the light.",
-  "hyp": "on the right.",
-  "wer": 0.5,
-  "lat_s": 0.26
+  "hyp": "turn on the light",
+  "wer": 0.0,
+  "lat_s": 0.266
  },
  {
   "set": "real",
@@ -1903,9 +1903,9 @@
   "whisper_lang": "en",
   "id": "en04",
   "ref": "Turn off the light.",
-  "hyp": "of the light.",
-  "wer": 0.5,
-  "lat_s": 0.259
+  "hyp": "turn off the light",
+  "wer": 0.0,
+  "lat_s": 0.265
  },
  {
   "set": "real",
@@ -1914,9 +1914,9 @@
   "whisper_lang": "en",
   "id": "en05",
   "ref": "What time is it?",
-  "hyp": "- Okay, thank you.",
-  "wer": 1.0,
-  "lat_s": 0.331
+  "hyp": "what time is it",
+  "wer": 0.0,
+  "lat_s": 0.261
  },
  {
   "set": "real",
@@ -1925,9 +1925,9 @@
   "whisper_lang": "en",
   "id": "en06",
   "ref": "Tell me a short joke.",
-  "hyp": "That's all you do.",
+  "hyp": "tell me a short joke tell me a short joke",
   "wer": 1.0,
-  "lat_s": 0.257
+  "lat_s": 0.297
  },
  {
   "set": "real",
@@ -1936,9 +1936,9 @@
   "whisper_lang": "en",
   "id": "en07",
   "ref": "Who are you?",
-  "hyp": "Who are you?",
-  "wer": 0.0,
-  "lat_s": 0.244
+  "hyp": "Who are you? Who are you?",
+  "wer": 1.0,
+  "lat_s": 0.282
  },
  {
   "set": "real",
@@ -1947,9 +1947,9 @@
   "whisper_lang": "en",
   "id": "en08",
   "ref": "Stop right now.",
-  "hyp": "Stop right now.",
-  "wer": 0.0,
-  "lat_s": 0.244
+  "hyp": "Stop right now. Stop right now.",
+  "wer": 1.0,
+  "lat_s": 0.287
  },
  {
   "set": "real",
@@ -1958,9 +1958,9 @@
   "whisper_lang": "en",
   "id": "en09",
   "ref": "Move back a little.",
-  "hyp": "Move back a little.",
+  "hyp": "move back a little",
   "wer": 0.0,
-  "lat_s": 0.25
+  "lat_s": 0.259
  },
  {
   "set": "real",
@@ -1969,9 +1969,9 @@
   "whisper_lang": "en",
   "id": "en10",
   "ref": "Turn left and then turn right.",
-  "hyp": "left and then turn right",
-  "wer": 0.167,
-  "lat_s": 0.248
+  "hyp": "turn left and then turn right turn left and then turn right",
+  "wer": 1.0,
+  "lat_s": 0.309
  },
  {
   "set": "real",
@@ -1980,9 +1980,9 @@
   "whisper_lang": "en",
   "id": "en11",
   "ref": "How many people are in front of you?",
-  "hyp": "people are in front of you.",
-  "wer": 0.25,
-  "lat_s": 0.255
+  "hyp": "How many people are in front of you?",
+  "wer": 0.0,
+  "lat_s": 0.29
  },
  {
   "set": "real",
@@ -1993,7 +1993,7 @@
   "ref": "Can you see a cup on the table?",
   "hyp": "Can you see a cup on the table?",
   "wer": 0.0,
-  "lat_s": 0.292
+  "lat_s": 0.288
  },
  {
   "set": "real",
@@ -2002,9 +2002,9 @@
   "whisper_lang": "en",
   "id": "en13",
   "ref": "Play some soft music.",
-  "hyp": "some soft music.",
-  "wer": 0.25,
-  "lat_s": 0.264
+  "hyp": "play some soft music",
+  "wer": 0.0,
+  "lat_s": 0.266
  },
  {
   "set": "real",
@@ -2013,9 +2013,9 @@
   "whisper_lang": "en",
   "id": "en14",
   "ref": "Set a timer for five minutes.",
-  "hyp": "I know for climbing.",
-  "wer": 0.833,
-  "lat_s": 0.266
+  "hyp": "set a timer for five minutes",
+  "wer": 0.0,
+  "lat_s": 0.278
  },
  {
   "set": "real",
@@ -2024,9 +2024,9 @@
   "whisper_lang": "en",
   "id": "en15",
   "ref": "Say hello to my friend.",
-  "hyp": "Welcome to my friend.",
-  "wer": 0.4,
-  "lat_s": 0.268
+  "hyp": "Say hello to my friend.",
+  "wer": 0.0,
+  "lat_s": 0.276
  },
  {
   "set": "real",
@@ -2035,9 +2035,9 @@
   "whisper_lang": "en",
   "id": "en16",
   "ref": "What is the capital of India?",
-  "hyp": "the capital of India.",
-  "wer": 0.333,
-  "lat_s": 0.265
+  "hyp": "What is the capital of India?",
+  "wer": 0.0,
+  "lat_s": 0.291
  },
  {
   "set": "real",
@@ -2046,9 +2046,9 @@
   "whisper_lang": "en",
   "id": "en17",
   "ref": "Please speak a little slower.",
-  "hyp": "little slow.",
-  "wer": 0.8,
-  "lat_s": 0.317
+  "hyp": "Please speak a little slower.",
+  "wer": 0.0,
+  "lat_s": 0.276
  },
  {
   "set": "real",
@@ -2057,9 +2057,9 @@
   "whisper_lang": "en",
   "id": "en18",
   "ref": "Look at me.",
-  "hyp": "- Thank you.",
-  "wer": 1.0,
-  "lat_s": 0.268
+  "hyp": "Look at me.",
+  "wer": 0.0,
+  "lat_s": 0.262
  },
  {
   "set": "real",
@@ -2068,9 +2068,9 @@
   "whisper_lang": "en",
   "id": "en19",
   "ref": "Go to the kitchen and wait there.",
-  "hyp": "and read them.",
-  "wer": 0.857,
-  "lat_s": 0.271
+  "hyp": "Go to the kitchen and wait there",
+  "wer": 0.0,
+  "lat_s": 0.28
  },
  {
   "set": "real",
@@ -2079,9 +2079,9 @@
   "whisper_lang": "en",
   "id": "en20",
   "ref": "Thank you, that is all.",
-  "hyp": "Thank you. That is all.",
+  "hyp": "Thank you, that is all.",
   "wer": 0.0,
-  "lat_s": 0.288
+  "lat_s": 0.279
  },
  {
   "summary": true,
@@ -2090,11 +2090,11 @@
   "lang": "en",
   "whisper_lang": "en",
   "n": 20,
-  "wer_pct": 45.1,
-  "lat_median_s": 0.264,
-  "lat_p95_s": 0.331,
-  "rtf_median": 0.146,
-  "ram_mb": 473
+  "wer_pct": 25.0,
+  "lat_median_s": 0.28,
+  "lat_p95_s": 0.349,
+  "rtf_median": 0.044,
+  "ram_mb": 423
  },
  {
   "set": "real",
@@ -2103,9 +2103,9 @@
   "whisper_lang": "en",
   "id": "en01",
   "ref": "What is the weather like today?",
-  "hyp": "Thank you.",
+  "hyp": "What is the weather like today? What is the weather like today?",
   "wer": 1.0,
-  "lat_s": 1.231
+  "lat_s": 1.253
  },
  {
   "set": "real",
@@ -2114,9 +2114,9 @@
   "whisper_lang": "en",
   "id": "en02",
   "ref": "Please move forward two steps and then stop.",
-  "hyp": "Please move forward two steps and then stop.",
-  "wer": 0.0,
-  "lat_s": 1.255
+  "hyp": "Please move forward two steps and then stop. Please move forward two steps and then stop.",
+  "wer": 1.0,
+  "lat_s": 1.263
  },
  {
   "set": "real",
@@ -2125,9 +2125,9 @@
   "whisper_lang": "en",
   "id": "en03",
   "ref": "Turn on the light.",
-  "hyp": "on the light.",
-  "wer": 0.25,
-  "lat_s": 1.234
+  "hyp": "turn on the light turn on the light",
+  "wer": 1.0,
+  "lat_s": 1.226
  },
  {
   "set": "real",
@@ -2136,9 +2136,9 @@
   "whisper_lang": "en",
   "id": "en04",
   "ref": "Turn off the light.",
-  "hyp": "of the light.",
-  "wer": 0.5,
-  "lat_s": 1.232
+  "hyp": "turn off the light turn off the light",
+  "wer": 1.0,
+  "lat_s": 1.227
  },
  {
   "set": "real",
@@ -2147,9 +2147,9 @@
   "whisper_lang": "en",
   "id": "en05",
   "ref": "What time is it?",
-  "hyp": "Okay.",
-  "wer": 1.0,
-  "lat_s": 1.224
+  "hyp": "What time is it?",
+  "wer": 0.0,
+  "lat_s": 1.223
  },
  {
   "set": "real",
@@ -2158,9 +2158,9 @@
   "whisper_lang": "en",
   "id": "en06",
   "ref": "Tell me a short joke.",
-  "hyp": "I told you.",
+  "hyp": "Tell me a short joke. Tell me a short joke.",
   "wer": 1.0,
-  "lat_s": 1.232
+  "lat_s": 1.27
  },
  {
   "set": "real",
@@ -2169,9 +2169,9 @@
   "whisper_lang": "en",
   "id": "en07",
   "ref": "Who are you?",
-  "hyp": "Bye.",
+  "hyp": "Who are you? Who are you?",
   "wer": 1.0,
-  "lat_s": 1.232
+  "lat_s": 1.22
  },
  {
   "set": "real",
@@ -2180,9 +2180,9 @@
   "whisper_lang": "en",
   "id": "en08",
   "ref": "Stop right now.",
-  "hyp": "Stop right now.",
-  "wer": 0.0,
-  "lat_s": 1.241
+  "hyp": "stop right now stop right now",
+  "wer": 1.0,
+  "lat_s": 1.224
  },
  {
   "set": "real",
@@ -2193,7 +2193,7 @@
   "ref": "Move back a little.",
   "hyp": "Move back a little.",
   "wer": 0.0,
-  "lat_s": 1.245
+  "lat_s": 1.221
  },
  {
   "set": "real",
@@ -2202,9 +2202,9 @@
   "whisper_lang": "en",
   "id": "en10",
   "ref": "Turn left and then turn right.",
-  "hyp": "Left and then turn right.",
-  "wer": 0.167,
-  "lat_s": 1.248
+  "hyp": "Turn left and then turn right. Turn left and then turn right.",
+  "wer": 1.0,
+  "lat_s": 1.254
  },
  {
   "set": "real",
@@ -2213,9 +2213,9 @@
   "whisper_lang": "en",
   "id": "en11",
   "ref": "How many people are in front of you?",
-  "hyp": "people are in front of you.",
-  "wer": 0.25,
-  "lat_s": 1.258
+  "hyp": "How many people are in front of you?",
+  "wer": 0.0,
+  "lat_s": 1.243
  },
  {
   "set": "real",
@@ -2224,9 +2224,9 @@
   "whisper_lang": "en",
   "id": "en12",
   "ref": "Can you see a cup on the table?",
-  "hyp": "Here is the cup on the table.",
-  "wer": 0.5,
-  "lat_s": 1.281
+  "hyp": "Can you see a cup on the table?",
+  "wer": 0.0,
+  "lat_s": 1.276
  },
  {
   "set": "real",
@@ -2235,9 +2235,9 @@
   "whisper_lang": "en",
   "id": "en13",
   "ref": "Play some soft music.",
-  "hyp": "Some soft music.",
-  "wer": 0.25,
-  "lat_s": 1.27
+  "hyp": "play some soft music",
+  "wer": 0.0,
+  "lat_s": 1.314
  },
  {
   "set": "real",
@@ -2246,9 +2246,9 @@
   "whisper_lang": "en",
   "id": "en14",
   "ref": "Set a timer for five minutes.",
-  "hyp": "I move for five minutes.",
-  "wer": 0.5,
-  "lat_s": 1.283
+  "hyp": "Set a timer for five minutes.",
+  "wer": 0.0,
+  "lat_s": 1.269
  },
  {
   "set": "real",
@@ -2257,9 +2257,9 @@
   "whisper_lang": "en",
   "id": "en15",
   "ref": "Say hello to my friend.",
-  "hyp": "Welcome to my friend.",
-  "wer": 0.4,
-  "lat_s": 1.292
+  "hyp": "Say hello to my friend.",
+  "wer": 0.0,
+  "lat_s": 1.265
  },
  {
   "set": "real",
@@ -2268,9 +2268,9 @@
   "whisper_lang": "en",
   "id": "en16",
   "ref": "What is the capital of India?",
-  "hyp": "the capital of India.",
-  "wer": 0.333,
-  "lat_s": 1.286
+  "hyp": "what is the capital of India what is the capital of India",
+  "wer": 1.0,
+  "lat_s": 1.28
  },
  {
   "set": "real",
@@ -2279,9 +2279,9 @@
   "whisper_lang": "en",
   "id": "en17",
   "ref": "Please speak a little slower.",
-  "hyp": "speak a little slower.",
-  "wer": 0.2,
-  "lat_s": 1.286
+  "hyp": "Please speak a little slower.",
+  "wer": 0.0,
+  "lat_s": 1.264
  },
  {
   "set": "real",
@@ -2290,9 +2290,9 @@
   "whisper_lang": "en",
   "id": "en18",
   "ref": "Look at me.",
-  "hyp": "Thank you.",
-  "wer": 1.0,
-  "lat_s": 1.32
+  "hyp": "Look at me.",
+  "wer": 0.0,
+  "lat_s": 1.284
  },
  {
   "set": "real",
@@ -2301,9 +2301,9 @@
   "whisper_lang": "en",
   "id": "en19",
   "ref": "Go to the kitchen and wait there.",
-  "hyp": "and wait there.",
-  "wer": 0.571,
-  "lat_s": 1.304
+  "hyp": "Go to the kitchen and wait there.",
+  "wer": 0.0,
+  "lat_s": 1.289
  },
  {
   "set": "real",
@@ -2312,9 +2312,9 @@
   "whisper_lang": "en",
   "id": "en20",
   "ref": "Thank you, that is all.",
-  "hyp": "Thank you. Bye to God.",
-  "wer": 0.6,
-  "lat_s": 1.319
+  "hyp": "Thank you. That is all.",
+  "wer": 0.0,
+  "lat_s": 1.291
  },
  {
   "summary": true,
@@ -2323,11 +2323,11 @@
   "lang": "en",
   "whisper_lang": "en",
   "n": 20,
-  "wer_pct": 47.6,
-  "lat_median_s": 1.256,
-  "lat_p95_s": 1.32,
-  "rtf_median": 0.673,
-  "ram_mb": 801
+  "wer_pct": 45.0,
+  "lat_median_s": 1.264,
+  "lat_p95_s": 1.314,
+  "rtf_median": 0.21,
+  "ram_mb": 790
  },
  {
   "set": "real",
@@ -2336,9 +2336,9 @@
   "whisper_lang": "hi",
   "id": "hi01",
   "ref": "आज मौसम कैसा है?",
-  "hyp": "वोसम कैसा है?",
-  "wer": 0.333,
-  "lat_s": 1.297
+  "hyp": "आज मौसम कैसा है?",
+  "wer": 0.0,
+  "lat_s": 1.271
  },
  {
   "set": "real",
@@ -2347,9 +2347,9 @@
   "whisper_lang": "hi",
   "id": "hi02",
   "ref": "कृपया दो कदम आगे बढ़ो और फिर रुक जाओ।",
-  "hyp": "आगे बढ़े और फिर रोग जाए।",
-  "wer": 0.462,
-  "lat_s": 1.364
+  "hyp": "क्रपया दो कदम आगे बढ़ाएं और फिर रुख जाएं",
+  "wer": 0.308,
+  "lat_s": 1.372
  },
  {
   "set": "real",
@@ -2358,9 +2358,9 @@
   "whisper_lang": "hi",
   "id": "hi03",
   "ref": "बत्ती जला दो।",
-  "hyp": "झालाओ झालाओ झालाओ",
-  "wer": 2.25,
-  "lat_s": 1.917
+  "hyp": "बती जला दो",
+  "wer": 0.25,
+  "lat_s": 1.286
  },
  {
   "set": "real",
@@ -2371,7 +2371,7 @@
   "ref": "बत्ती बंद कर दो।",
   "hyp": "बत्ती बंद कर दो",
   "wer": 0.0,
-  "lat_s": 1.309
+  "lat_s": 1.317
  },
  {
   "set": "real",
@@ -2380,9 +2380,9 @@
   "whisper_lang": "hi",
   "id": "hi05",
   "ref": "अभी समय क्या हुआ है?",
-  "hyp": "तो में कि हो रुट",
-  "wer": 0.714,
-  "lat_s": 1.344
+  "hyp": "अबी समय क्या हुआ है?",
+  "wer": 0.143,
+  "lat_s": 1.368
  },
  {
   "set": "real",
@@ -2391,9 +2391,9 @@
   "whisper_lang": "hi",
   "id": "hi06",
   "ref": "मुझे एक छोटा सा चुटकुला सुनाओ।",
-  "hyp": "तुझे एक छोटा सा चोटकुला सुनाओं",
-  "wer": 0.083,
-  "lat_s": 1.437
+  "hyp": "मुझे एक छोटा सा चुटकुला सुनाओं",
+  "wer": 0.0,
+  "lat_s": 1.453
  },
  {
   "set": "real",
@@ -2402,9 +2402,9 @@
   "whisper_lang": "hi",
   "id": "hi07",
   "ref": "तुम कौन हो?",
-  "hyp": "तों को लो",
-  "wer": 0.6,
-  "lat_s": 1.453
+  "hyp": "तुम कौन हो?",
+  "wer": 0.0,
+  "lat_s": 1.587
  },
  {
   "set": "real",
@@ -2413,9 +2413,9 @@
   "whisper_lang": "hi",
   "id": "hi08",
   "ref": "अभी रुक जाओ।",
-  "hyp": "बीनों जो",
-  "wer": 0.8,
-  "lat_s": 3.146
+  "hyp": "अबी रुक जाओ",
+  "wer": 0.2,
+  "lat_s": 1.63
  },
  {
   "set": "real",
@@ -2424,9 +2424,9 @@
   "whisper_lang": "hi",
   "id": "hi09",
   "ref": "थोड़ा पीछे आओ।",
-  "hyp": "जो",
-  "wer": 1.0,
-  "lat_s": 1.821
+  "hyp": "तोड़ा पी चाओ",
+  "wer": 0.6,
+  "lat_s": 1.513
  },
  {
   "set": "real",
@@ -2435,9 +2435,9 @@
   "whisper_lang": "hi",
   "id": "hi10",
   "ref": "बाएं मुड़ो और फिर दाएं मुड़ो।",
-  "hyp": "आये मुडों, उर्षिर्ष आये मुडों",
-  "wer": 0.545,
-  "lat_s": 1.605
+  "hyp": "बाए मुडो और फिर दाए मुडो",
+  "wer": 0.0,
+  "lat_s": 1.621
  },
  {
   "set": "real",
@@ -2446,9 +2446,9 @@
   "whisper_lang": "hi",
   "id": "hi11",
   "ref": "तुम्हारे सामने कितने लोग हैं?",
-  "hyp": "Aðeim varði sannig kilt með lógu.",
-  "wer": 1.0,
-  "lat_s": 1.579
+  "hyp": "तुम्हारे सामने कितने लोग हैं?",
+  "wer": 0.0,
+  "lat_s": 1.589
  },
  {
   "set": "real",
@@ -2457,9 +2457,9 @@
   "whisper_lang": "hi",
   "id": "hi12",
   "ref": "क्या तुम्हें मेज़ पर कप दिखता है?",
-  "hyp": "में में पर कप दिखता है",
-  "wer": 0.417,
-  "lat_s": 1.63
+  "hyp": "क्या तुम्हें मेज पर कब दिखता है क्या तुम्हें मेज पर",
+  "wer": 0.75,
+  "lat_s": 1.541
  },
  {
   "set": "real",
@@ -2468,9 +2468,9 @@
   "whisper_lang": "hi",
   "id": "hi13",
   "ref": "कुछ धीमा संगीत बजाओ।",
-  "hyp": "लुमास अवी तो बचाओब",
-  "wer": 0.667,
-  "lat_s": 1.604
+  "hyp": "कुछ धीमा संगीत बजाओ।",
+  "wer": 0.0,
+  "lat_s": 1.652
  },
  {
   "set": "real",
@@ -2479,9 +2479,9 @@
   "whisper_lang": "hi",
   "id": "hi14",
   "ref": "पाँच मिनट का टाइमर लगाओ।",
-  "hyp": "प्रेट का टाइमर लगा",
-  "wer": 0.444,
-  "lat_s": 1.642
+  "hyp": "पांच मिनिट का टाइमर लगाओ",
+  "wer": 0.222,
+  "lat_s": 1.765
  },
  {
   "set": "real",
@@ -2490,9 +2490,9 @@
   "whisper_lang": "hi",
   "id": "hi15",
   "ref": "मेरे दोस्त को नमस्ते कहो।",
-  "hyp": "जोस्तों नमस्ते गो",
-  "wer": 0.556,
-  "lat_s": 1.655
+  "hyp": "मेरे दोस्त को नमस्ते कहो",
+  "wer": 0.0,
+  "lat_s": 1.623
  },
  {
   "set": "real",
@@ -2501,9 +2501,9 @@
   "whisper_lang": "hi",
   "id": "hi16",
   "ref": "भारत की राजधानी क्या है?",
-  "hyp": "महारत के राज़दानी किने",
-  "wer": 0.556,
-  "lat_s": 1.655
+  "hyp": "भारत की राजदानी क्या है?",
+  "wer": 0.111,
+  "lat_s": 1.537
  },
  {
   "set": "real",
@@ -2512,9 +2512,9 @@
   "whisper_lang": "hi",
   "id": "hi17",
   "ref": "कृपया थोड़ा धीरे बोलो।",
-  "hyp": "प्रसे बसो लो दिए मुलों",
-  "wer": 0.875,
-  "lat_s": 1.654
+  "hyp": "क्रपया थोड़ा धीरे बोलो",
+  "wer": 0.125,
+  "lat_s": 1.61
  },
  {
   "set": "real",
@@ -2523,9 +2523,9 @@
   "whisper_lang": "hi",
   "id": "hi18",
   "ref": "मेरी तरफ देखो।",
-  "hyp": "आण देको",
-  "wer": 0.8,
-  "lat_s": 1.699
+  "hyp": "मेरी तरफ देखो",
+  "wer": 0.0,
+  "lat_s": 1.585
  },
  {
   "set": "real",
@@ -2534,9 +2534,9 @@
   "whisper_lang": "hi",
   "id": "hi19",
   "ref": "रसोई में जाओ और वहीं इंतज़ार करो।",
-  "hyp": "रसोई में जहाओ और वहीं निक जार दो",
-  "wer": 0.455,
-  "lat_s": 1.735
+  "hyp": "रसुई में जाओ और वही इंतजार करो",
+  "wer": 0.0,
+  "lat_s": 1.622
  },
  {
   "set": "real",
@@ -2545,9 +2545,9 @@
   "whisper_lang": "hi",
   "id": "hi20",
   "ref": "धन्यवाद, बस इतना ही।",
-  "hyp": "आख वाज वाज एक रानी",
-  "wer": 1.333,
-  "lat_s": 2.836
+  "hyp": "धन्यवाद बस इतना ही",
+  "wer": 0.0,
+  "lat_s": 1.533
  },
  {
   "summary": true,
@@ -2556,11 +2556,11 @@
   "lang": "hi",
   "whisper_lang": "hi",
   "n": 20,
-  "wer_pct": 69.4,
-  "lat_median_s": 1.636,
-  "lat_p95_s": 3.146,
-  "rtf_median": 0.74,
-  "ram_mb": 829
+  "wer_pct": 13.5,
+  "lat_median_s": 1.563,
+  "lat_p95_s": 1.765,
+  "rtf_median": 0.327,
+  "ram_mb": 794
  },
  {
   "set": "real",
@@ -2569,8 +2569,96 @@
   "whisper_lang": "hi",
   "id": "hinglish01",
   "ref": "G1, kal ka weather kya hai?",
-  "hyp": "कल का वेजर के हैं",
-  "wer": 1.0,
+  "hyp": "जीवन, कल का विदर क्या है?",
+  "wer": 1.5,
+  "lat_s": 1.515
+ },
+ {
+  "set": "real",
+  "model": "large-v3-turbo",
+  "lang": "hinglish",
+  "whisper_lang": "hi",
+  "id": "hinglish02",
+  "ref": "G1, do step aage jao aur phir ruk jao.",
+  "hyp": "जीवन दोस्टेब आगे जाओ और फिर रुख जाओ",
+  "wer": 1.778,
+  "lat_s": 1.72
+ },
+ {
+  "set": "real",
+  "model": "large-v3-turbo",
+  "lang": "hinglish",
+  "whisper_lang": "hi",
+  "id": "hinglish03",
+  "ref": "Light on kar do.",
+  "hyp": "लाइट आउन कर दो",
+  "wer": 1.25,
+  "lat_s": 1.579
+ },
+ {
+  "set": "real",
+  "model": "large-v3-turbo",
+  "lang": "hinglish",
+  "whisper_lang": "hi",
+  "id": "hinglish04",
+  "ref": "Light band kar do please.",
+  "hyp": "लाइट बंद कर दो प्लीज",
+  "wer": 1.8,
+  "lat_s": 1.756
+ },
+ {
+  "set": "real",
+  "model": "large-v3-turbo",
+  "lang": "hinglish",
+  "whisper_lang": "hi",
+  "id": "hinglish05",
+  "ref": "Abhi time kya hua hai?",
+  "hyp": "अब इस टाइम क्या हुआ है?",
+  "wer": 1.8,
+  "lat_s": 2.064
+ },
+ {
+  "set": "real",
+  "model": "large-v3-turbo",
+  "lang": "hinglish",
+  "whisper_lang": "hi",
+  "id": "hinglish06",
+  "ref": "Mujhe ek chhota sa joke sunao.",
+  "hyp": "मुझे एक छोटा सा जोक सुनाओ",
+  "wer": 1.833,
+  "lat_s": 1.792
+ },
+ {
+  "set": "real",
+  "model": "large-v3-turbo",
+  "lang": "hinglish",
+  "whisper_lang": "hi",
+  "id": "hinglish07",
+  "ref": "Tum kaun ho, G1?",
+  "hyp": "तुम कौन हो जीवन?",
+  "wer": 1.75,
+  "lat_s": 1.61
+ },
+ {
+  "set": "real",
+  "model": "large-v3-turbo",
+  "lang": "hinglish",
+  "whisper_lang": "hi",
+  "id": "hinglish08",
+  "ref": "Ruko, abhi stop karo.",
+  "hyp": "रुको अभी स्टॉप करो",
+  "wer": 1.75,
+  "lat_s": 1.616
+ },
+ {
+  "set": "real",
+  "model": "large-v3-turbo",
+  "lang": "hinglish",
+  "whisper_lang": "hi",
+  "id": "hinglish09",
+  "ref": "Thoda peeche aao.",
+  "hyp": "तो लब प्याओ",
+  "wer": 1.667,
   "lat_s": 1.596
  },
  {
@@ -2578,99 +2666,11 @@
   "model": "large-v3-turbo",
   "lang": "hinglish",
   "whisper_lang": "hi",
-  "id": "hinglish02",
-  "ref": "G1, do step aage jao aur phir ruk jao.",
-  "hyp": "दोस के पागे जाओ और फिर दोग जाओ",
-  "wer": 1.556,
-  "lat_s": 1.687
- },
- {
-  "set": "real",
-  "model": "large-v3-turbo",
-  "lang": "hinglish",
-  "whisper_lang": "hi",
-  "id": "hinglish03",
-  "ref": "Light on kar do.",
-  "hyp": "प्रवाम कर दो",
-  "wer": 1.25,
-  "lat_s": 1.636
- },
- {
-  "set": "real",
-  "model": "large-v3-turbo",
-  "lang": "hinglish",
-  "whisper_lang": "hi",
-  "id": "hinglish04",
-  "ref": "Light band kar do please.",
-  "hyp": "लाइट बान कर दो प्लीज",
-  "wer": 1.8,
-  "lat_s": 1.715
- },
- {
-  "set": "real",
-  "model": "large-v3-turbo",
-  "lang": "hinglish",
-  "whisper_lang": "hi",
-  "id": "hinglish05",
-  "ref": "Abhi time kya hua hai?",
-  "hyp": "गुर्वाब",
-  "wer": 1.0,
-  "lat_s": 1.733
- },
- {
-  "set": "real",
-  "model": "large-v3-turbo",
-  "lang": "hinglish",
-  "whisper_lang": "hi",
-  "id": "hinglish06",
-  "ref": "Mujhe ek chhota sa joke sunao.",
-  "hyp": "चोटा सर जोक सगो",
-  "wer": 1.0,
-  "lat_s": 1.691
- },
- {
-  "set": "real",
-  "model": "large-v3-turbo",
-  "lang": "hinglish",
-  "whisper_lang": "hi",
-  "id": "hinglish07",
-  "ref": "Tum kaun ho, G1?",
-  "hyp": "बोन वो जो",
-  "wer": 1.0,
-  "lat_s": 1.679
- },
- {
-  "set": "real",
-  "model": "large-v3-turbo",
-  "lang": "hinglish",
-  "whisper_lang": "hi",
-  "id": "hinglish08",
-  "ref": "Ruko, abhi stop karo.",
-  "hyp": "आविस्का अखुरों.",
-  "wer": 1.25,
-  "lat_s": 1.595
- },
- {
-  "set": "real",
-  "model": "large-v3-turbo",
-  "lang": "hinglish",
-  "whisper_lang": "hi",
-  "id": "hinglish09",
-  "ref": "Thoda peeche aao.",
-  "hyp": "झाल",
-  "wer": 1.0,
-  "lat_s": 1.648
- },
- {
-  "set": "real",
-  "model": "large-v3-turbo",
-  "lang": "hinglish",
-  "whisper_lang": "hi",
   "id": "hinglish10",
   "ref": "Left mudo aur phir right mudo.",
-  "hyp": "लेस्तों मोडों और कि राइक मोडों.",
-  "wer": 1.833,
-  "lat_s": 1.684
+  "hyp": "लेफ्ट मुडू और फिर राइट मुडू",
+  "wer": 2.0,
+  "lat_s": 1.639
  },
  {
   "set": "real",
@@ -2679,9 +2679,9 @@
   "whisper_lang": "hi",
   "id": "hinglish11",
   "ref": "Tumhare saamne kitne log hain?",
-  "hyp": "आदे सामने किता है लोगा",
-  "wer": 1.6,
-  "lat_s": 1.831
+  "hyp": "तुम्हारे सामने कितने लोग हैं?",
+  "wer": 2.2,
+  "lat_s": 1.668
  },
  {
   "set": "real",
@@ -2690,9 +2690,9 @@
   "whisper_lang": "hi",
   "id": "hinglish12",
   "ref": "Kya tumhe table par cup dikh raha hai?",
-  "hyp": "तेबल पर कब दिख रहा है",
-  "wer": 1.0,
-  "lat_s": 1.572
+  "hyp": "क्या तुम्हें टेबल पर कप दिख रहा हैं",
+  "wer": 1.625,
+  "lat_s": 1.664
  },
  {
   "set": "real",
@@ -2701,9 +2701,9 @@
   "whisper_lang": "hi",
   "id": "hinglish13",
   "ref": "Thoda soft music play karo.",
-  "hyp": "प्रोड़ एक लुबसा",
-  "wer": 1.2,
-  "lat_s": 1.732
+  "hyp": "थोड़ा soft music play करो",
+  "wer": 0.6,
+  "lat_s": 1.625
  },
  {
   "set": "real",
@@ -2712,9 +2712,9 @@
   "whisper_lang": "hi",
   "id": "hinglish14",
   "ref": "Paanch minute ka timer set karo.",
-  "hyp": "तर ताइमर जिट करो.",
-  "wer": 1.0,
-  "lat_s": 1.643
+  "hyp": "पांच मिनिट का टाइमर सेट करो",
+  "wer": 1.833,
+  "lat_s": 1.581
  },
  {
   "set": "real",
@@ -2723,9 +2723,9 @@
   "whisper_lang": "hi",
   "id": "hinglish15",
   "ref": "Mere friend ko hello bolo.",
-  "hyp": "एड़े प्रेंड को हेलो बोलो",
-  "wer": 1.8,
-  "lat_s": 1.651
+  "hyp": "मेरे फ्रेंड को हेलो बोलो",
+  "wer": 2.0,
+  "lat_s": 1.562
  },
  {
   "set": "real",
@@ -2734,9 +2734,9 @@
   "whisper_lang": "hi",
   "id": "hinglish16",
   "ref": "India ki capital kya hai?",
-  "hyp": "कर दो कर दो कर दो",
-  "wer": 1.2,
-  "lat_s": 2.39
+  "hyp": "इंडिया की क्या है",
+  "wer": 1.4,
+  "lat_s": 1.59
  },
  {
   "set": "real",
@@ -2745,9 +2745,9 @@
   "whisper_lang": "hi",
   "id": "hinglish17",
   "ref": "Please thoda slow bolo.",
-  "hyp": "विस तो रस लोगो लो",
-  "wer": 1.75,
-  "lat_s": 1.957
+  "hyp": "प्लीज थोड़ा स्लो बोलो",
+  "wer": 2.25,
+  "lat_s": 1.584
  },
  {
   "set": "real",
@@ -2756,9 +2756,9 @@
   "whisper_lang": "hi",
   "id": "hinglish18",
   "ref": "Meri taraf dekho.",
-  "hyp": "प्रोगित रखेको",
-  "wer": 2.0,
-  "lat_s": 1.69
+  "hyp": "मेरी तरफ देखो",
+  "wer": 1.667,
+  "lat_s": 1.598
  },
  {
   "set": "real",
@@ -2767,9 +2767,9 @@
   "whisper_lang": "hi",
   "id": "hinglish19",
   "ref": "Kitchen mein jao aur wahin wait karo.",
-  "hyp": "ले आवरो ने रेका",
-  "wer": 1.0,
-  "lat_s": 2.845
+  "hyp": "केचन में जाओ और वहीं वेट करो",
+  "wer": 1.429,
+  "lat_s": 1.611
  },
  {
   "set": "real",
@@ -2778,9 +2778,9 @@
   "whisper_lang": "hi",
   "id": "hinglish20",
   "ref": "Thank you, bas itna hi tha.",
-  "hyp": "पसके पना है",
-  "wer": 1.0,
-  "lat_s": 1.784
+  "hyp": "थांक यू बस इतना ही था",
+  "wer": 1.167,
+  "lat_s": 1.55
  },
  {
   "summary": true,
@@ -2789,11 +2789,11 @@
   "lang": "hinglish",
   "whisper_lang": "hi",
   "n": 20,
-  "wer_pct": 131.2,
-  "lat_median_s": 1.688,
-  "lat_p95_s": 2.845,
-  "rtf_median": 0.943,
-  "ram_mb": 835
+  "wer_pct": 166.5,
+  "lat_median_s": 1.611,
+  "lat_p95_s": 2.064,
+  "rtf_median": 0.334,
+  "ram_mb": 784
  },
  {
   "set": "real",
@@ -2802,9 +2802,9 @@
   "whisper_lang": "en",
   "id": "hinglish01",
   "ref": "G1, kal ka weather kya hai?",
-  "hyp": "Kalka Wizer can I?",
-  "wer": 1.0,
-  "lat_s": 1.442
+  "hyp": "Jeevan, Kalka Vedr kya hai?",
+  "wer": 0.667,
+  "lat_s": 1.532
  },
  {
   "set": "real",
@@ -2813,9 +2813,9 @@
   "whisper_lang": "en",
   "id": "hinglish02",
   "ref": "G1, do step aage jao aur phir ruk jao.",
-  "hyp": "Lose step on the other side and then step on the other side.",
-  "wer": 1.444,
-  "lat_s": 1.742
+  "hyp": "Jeevan, do step a go and then take a step and take a step.",
+  "wer": 1.333,
+  "lat_s": 1.623
  },
  {
   "set": "real",
@@ -2824,9 +2824,9 @@
   "whisper_lang": "en",
   "id": "hinglish03",
   "ref": "Light on kar do.",
-  "hyp": "Thank you.",
-  "wer": 1.0,
-  "lat_s": 1.588
+  "hyp": "Light on.",
+  "wer": 0.5,
+  "lat_s": 1.499
  },
  {
   "set": "real",
@@ -2835,9 +2835,9 @@
   "whisper_lang": "en",
   "id": "hinglish04",
   "ref": "Light band kar do please.",
-  "hyp": "Light button tarigo please.",
+  "hyp": "Light bandh kardo please.",
   "wer": 0.6,
-  "lat_s": 1.731
+  "lat_s": 1.61
  },
  {
   "set": "real",
@@ -2846,9 +2846,9 @@
   "whisper_lang": "en",
   "id": "hinglish05",
   "ref": "Abhi time kya hua hai?",
-  "hyp": "Thank you.",
+  "hyp": "What happened to this time?",
   "wer": 1.0,
-  "lat_s": 1.601
+  "lat_s": 1.556
  },
  {
   "set": "real",
@@ -2857,9 +2857,9 @@
   "whisper_lang": "en",
   "id": "hinglish06",
   "ref": "Mujhe ek chhota sa joke sunao.",
-  "hyp": "Short as a joke sags out.",
-  "wer": 1.0,
-  "lat_s": 1.762
+  "hyp": "I will listen to a small joke.",
+  "wer": 1.167,
+  "lat_s": 1.537
  },
  {
   "set": "real",
@@ -2868,9 +2868,9 @@
   "whisper_lang": "en",
   "id": "hinglish07",
   "ref": "Tum kaun ho, G1?",
-  "hyp": "All those.",
+  "hyp": "You who are you?",
   "wer": 1.0,
-  "lat_s": 1.608
+  "lat_s": 1.546
  },
  {
   "set": "real",
@@ -2879,9 +2879,9 @@
   "whisper_lang": "en",
   "id": "hinglish08",
   "ref": "Ruko, abhi stop karo.",
-  "hyp": "I wish to have a good one.",
-  "wer": 1.75,
-  "lat_s": 1.768
+  "hyp": "Rukh, abhi stop karo.",
+  "wer": 0.25,
+  "lat_s": 1.538
  },
  {
   "set": "real",
@@ -2890,9 +2890,9 @@
   "whisper_lang": "en",
   "id": "hinglish09",
   "ref": "Thoda peeche aao.",
-  "hyp": "Thank you.",
-  "wer": 1.0,
-  "lat_s": 1.925
+  "hyp": "to love you ciao",
+  "wer": 1.333,
+  "lat_s": 1.516
  },
  {
   "set": "real",
@@ -2901,9 +2901,9 @@
   "whisper_lang": "en",
   "id": "hinglish10",
   "ref": "Left mudo aur phir right mudo.",
-  "hyp": "Let's go to the next one.",
-  "wer": 1.167,
-  "lat_s": 1.912
+  "hyp": "Left mudu or right mudu.",
+  "wer": 0.667,
+  "lat_s": 1.521
  },
  {
   "set": "real",
@@ -2912,9 +2912,9 @@
   "whisper_lang": "en",
   "id": "hinglish11",
   "ref": "Tumhare saamne kitne log hain?",
-  "hyp": "What is all the guitar lovin'?",
-  "wer": 1.2,
-  "lat_s": 1.89
+  "hyp": "-",
+  "wer": 1.0,
+  "lat_s": 1.54
  },
  {
   "set": "real",
@@ -2923,9 +2923,9 @@
   "whisper_lang": "en",
   "id": "hinglish12",
   "ref": "Kya tumhe table par cup dikh raha hai?",
-  "hyp": "When is the table shown on the table?",
-  "wer": 1.0,
-  "lat_s": 1.793
+  "hyp": "Can you see the cup in the table?",
+  "wer": 0.875,
+  "lat_s": 1.553
  },
  {
   "set": "real",
@@ -2934,9 +2934,9 @@
   "whisper_lang": "en",
   "id": "hinglish13",
   "ref": "Thoda soft music play karo.",
-  "hyp": "Thank you.",
-  "wer": 1.0,
-  "lat_s": 1.922
+  "hyp": "Play some soft music.",
+  "wer": 0.8,
+  "lat_s": 1.571
  },
  {
   "set": "real",
@@ -2945,9 +2945,9 @@
   "whisper_lang": "en",
   "id": "hinglish14",
   "ref": "Paanch minute ka timer set karo.",
-  "hyp": "Let's set a timer set.",
-  "wer": 0.833,
-  "lat_s": 1.894
+  "hyp": "5 minutes timer set.",
+  "wer": 0.667,
+  "lat_s": 1.539
  },
  {
   "set": "real",
@@ -2956,9 +2956,9 @@
   "whisper_lang": "en",
   "id": "hinglish15",
   "ref": "Mere friend ko hello bolo.",
-  "hyp": "Hello",
-  "wer": 0.8,
-  "lat_s": 1.978
+  "hyp": "My friend, hello.",
+  "wer": 0.6,
+  "lat_s": 1.52
  },
  {
   "set": "real",
@@ -2967,9 +2967,9 @@
   "whisper_lang": "en",
   "id": "hinglish16",
   "ref": "India ki capital kya hai?",
-  "hyp": "Thank you.",
+  "hyp": "India's capital is what is India?",
   "wer": 1.0,
-  "lat_s": 1.841
+  "lat_s": 1.516
  },
  {
   "set": "real",
@@ -2978,9 +2978,9 @@
   "whisper_lang": "en",
   "id": "hinglish17",
   "ref": "Please thoda slow bolo.",
-  "hyp": "You store a slow-ball.",
-  "wer": 1.0,
-  "lat_s": 1.907
+  "hyp": "Please, slow-mo.",
+  "wer": 0.5,
+  "lat_s": 1.57
  },
  {
   "set": "real",
@@ -2989,9 +2989,9 @@
   "whisper_lang": "en",
   "id": "hinglish18",
   "ref": "Meri taraf dekho.",
-  "hyp": "Thank you.",
-  "wer": 1.0,
-  "lat_s": 1.935
+  "hyp": "Let me see my face.",
+  "wer": 1.667,
+  "lat_s": 1.518
  },
  {
   "set": "real",
@@ -3000,9 +3000,9 @@
   "whisper_lang": "en",
   "id": "hinglish19",
   "ref": "Kitchen mein jao aur wahin wait karo.",
-  "hyp": "or the other one in the background.",
-  "wer": 1.0,
-  "lat_s": 2.153
+  "hyp": "Kitchen in the kitchen and wait for you.",
+  "wer": 0.857,
+  "lat_s": 1.554
  },
  {
   "set": "real",
@@ -3011,9 +3011,9 @@
   "whisper_lang": "en",
   "id": "hinglish20",
   "ref": "Thank you, bas itna hi tha.",
-  "hyp": "was given a",
-  "wer": 1.0,
-  "lat_s": 1.748
+  "hyp": "Thank you. Just so much.",
+  "wer": 0.667,
+  "lat_s": 1.53
  },
  {
   "summary": true,
@@ -3022,10 +3022,10 @@
   "lang": "hinglish",
   "whisper_lang": "en",
   "n": 20,
-  "wer_pct": 104.0,
-  "lat_median_s": 1.817,
-  "lat_p95_s": 2.153,
-  "rtf_median": 0.965,
-  "ram_mb": 836
+  "wer_pct": 85.7,
+  "lat_median_s": 1.538,
+  "lat_p95_s": 1.623,
+  "rtf_median": 0.318,
+  "ram_mb": 817
  }
 ]
