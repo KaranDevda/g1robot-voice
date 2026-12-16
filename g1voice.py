@@ -27,14 +27,19 @@ def record_until_silence(max_s=12, silence_ms=900, start_timeout_s=8, aggressive
     import webrtcvad
     vad = webrtcvad.Vad(aggressiveness); frame = SR*30//1000  # 30 ms frames
     out, heard, quiet, t0 = [], False, 0, time.time()
+    from collections import deque; pre = deque(maxlen=15)  # 450 ms pre-roll: VAD fires after the first syllable, keep what came before
     with sd.InputStream(samplerate=SR, channels=1, dtype="int16", blocksize=frame) as s:
         while time.time()-t0 < max_s:
             data, _ = s.read(frame); chunk = data[:, 0]
             speech = vad.is_speech(chunk.tobytes(), SR)
-            if speech: heard, quiet = True, 0
+            if speech:
+                if not heard: out.extend(pre)
+                heard, quiet = True, 0
             elif heard: quiet += 30
             if heard: out.append(chunk)
-            elif time.time()-t0 > start_timeout_s: return None
+            else:
+                pre.append(chunk)
+                if time.time()-t0 > start_timeout_s: return None
             if heard and quiet >= silence_ms: break
     return np.concatenate(out) if out else None
 

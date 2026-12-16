@@ -34,3 +34,15 @@ Verdict: V01/V02 pass as "works", but are **not valid measurements** yet; redo t
 | Cloud STT comparison (Sarvam, Groq) | API keys |
 | V05 TTS comparison, V03 wake word metrics, V06/V07 with a real voice, V08 VAD/barge-in | your voice; keys for cloud TTS |
 | Pi 4 / ESP32 re-runs, V09 | hardware |
+
+## Real-voice STT run (Karan, MacBook mic, 60 sentences) and a recorder bug
+| Model | EN WER | HI WER | Hinglish WER (-l hi / -l en) |
+|---|---|---|---|
+| base | 68.5 % | 110.8 % | 160 % / 100.5 % |
+| small | 56.7 % | 96.4 % | 142 % / 94.2 % |
+| small.en | 45.1 % | n/a | n/a |
+| large-v3-turbo | 47.6 % | 69.4 % | 131 % / 104 % |
+
+**Do not use these numbers.** They are far worse than the synthetic run (about 1 % English), and the cause is mostly my recorder, not the models: `record_until_silence` started saving only after the VAD fired, so the first syllable or word was cut (32 of 60 files start already loud). Examples: "Turn on the light" became "on the right"; "What is the weather" became "Bye-bye". Also en01 was very quiet (peak 0.03).
+Fix: a 450 ms pre-roll buffer in `g1voice.py`. The clipped set is kept as `benchmarks/datasets/audio_real_v1_clipped/`. **The set must be recorded again** with the fixed recorder; the same bug would have hurt the live demos 03-05, so this was worth finding.
+Early signal even from clipped audio: Hinglish is the hardest case for every Whisper model on this Mac, as expected.
