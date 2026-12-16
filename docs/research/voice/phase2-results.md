@@ -48,7 +48,7 @@ Fix: a 450 ms pre-roll buffer in `g1voice.py`. The clipped set is kept as `bench
 Early signal even from clipped audio: Hinglish is the hardest case for every Whisper model on this Mac, as expected.
 
 ## Real-voice STT, second run (Karan, MacBook mic, 20 sentences per language, 2 runs, onset fix applied)
-Audio was trimmed to the first spoken burst (`audio_realfirst/`): the raw files often hold the sentence twice (about 5.4 s long) and Whisper then prints it twice, which scored 25-45 % WER for English. Cause not confirmed (either read twice, or a recorder problem); check before the next recording.
+Audio was trimmed to the first spoken burst (`audio_realfirst/`): the raw files often hold the sentence twice (about 5.4 s long) and Whisper then prints it twice, which scored 25-45 % WER for English. Cause confirmed by Karan: many sentences were read twice. Not a recorder bug; scoring only the first reading is valid.
 
 | Model | EN WER | HI WER | Hinglish WER | Latency median (p95) | RTF | RAM |
 |---|---|---|---|---|---|---|
