@@ -1,0 +1,24 @@
+[
+ {
+  "engine": "piper",
+  "voice": "lessac",
+  "lang": "en",
+  "n": 8,
+  "rtf_median": 0.023,
+  "ttfa_median_s": 0.025,
+  "ttfa_p95_s": 0.049,
+  "mean_audio_s": 1.31,
+  "ram_mb": 375
+ },
+ {
+  "engine": "piper",
+  "voice": "pratham",
+  "lang": "hi",
+  "n": 8,
+  "rtf_median": 0.022,
+  "ttfa_median_s": 0.027,
+  "ttfa_p95_s": 0.058,
+  "mean_audio_s": 1.59,
+  "ram_mb": 469
+ }
+]

@@ -62,3 +62,20 @@ Reading it:
 - Hindi: only large-v3-turbo is good (11.6 %); small has about a third of the words wrong; base is unusable. large-v3-turbo runs at about real time on this Mac, so it is too heavy for a Pi 4: Hindi needs cloud STT or accepts small's errors.
 - Hinglish: not solved by any model. Scores above 100 % are partly a script mismatch (references are Roman letters, `-l hi` outputs Devanagari), so this WER is not a fair measure for Hinglish; need a transliteration-aware metric or Roman-script output (cloud: Sarvam Saaras code-mixed mode). Spot checks with `-l en` show it often hears the meaning but garbles Hindi words.
 - These are clean, close-mic numbers on a Mac; the Pi 4 and a noisy room will be worse.
+
+## V05 TTS comparison (Mac, 8 short sentences per language, 3 runs; clean speed numbers, quality rating pending)
+| Engine / voice | Lang | RTF (lower = faster) | Time to first audio, median (p95) | RAM (process) | Offline |
+|---|---|---|---|---|---|
+| piper lessac | en | 0.023 | 25 ms (49) | 375 MB | yes |
+| piper pratham | hi | 0.022 | 27 ms (58) | 469 MB | yes |
+| kokoro af_heart | en | 0.315 | 350 ms (575) | 839 MB | yes |
+| kokoro hf_alpha | hi | 0.311 | 496 ms (797) | 923 MB | yes |
+
+Reading it:
+- Piper is about 14x faster than Kokoro on this Mac (RTF 0.02 vs 0.31) and starts speaking in about 25 ms vs 350-500 ms. RAM is lower (375-470 MB vs 840-920 MB).
+- Kokoro is far more natural by ear (our first impression, not yet rated), and has Hindi voices (hf_alpha used here).
+- On a Pi 4 expect both to be several times slower. Kokoro (~0.3 RTF on a fast Mac) is unlikely to be real-time on a Pi 4; Piper probably is. Not measured yet. Note: RTF here is for short sentences; 'time to first audio' for Piper is its first chunk, for Kokoro the whole sentence.
+- RAM column is the whole Python process after loading, so it also includes both Piper voices.
+- Cloud voices (Sarvam Bulbul, ElevenLabs) not yet tested: need API keys.
+
+**Quality rating (pending):** 16 shuffled, unlabeled clips are in `~/Desktop/G1_TTS_blind_test/`. Rate each 1-5 for natural and clear in `ratings.csv`; 3 people. Answer key: `benchmarks/results/tts_blind_key.csv` (do not open until rated).
