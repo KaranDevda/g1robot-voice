@@ -1,0 +1,46 @@
+{
+ "threshold": 0.5,
+ "cost": {
+  "models": 3,
+  "frame_ms_median": 1.72,
+  "frame_ms_p95": 1.8,
+  "cpu_pct_of_one_core_realtime": 2.1,
+  "ram_mb": 220
+ },
+ "false_accepts": {
+  "audio_minutes": 2.5,
+  "note": "tiny sample; a real test needs hours",
+  "alexa": {
+   "activations": 0,
+   "per_hour": 0.0,
+   "max_score": 0.001
+  },
+  "hey_jarvis": {
+   "activations": 0,
+   "per_hour": 0.0,
+   "max_score": 0.042
+  },
+  "hey_mycroft": {
+   "activations": 0,
+   "per_hour": 0.0,
+   "max_score": 0.0
+  }
+ },
+ "synthetic_positives": {
+  "alexa": {
+   "detected": "3/3",
+   "best_score": 1.0,
+   "detect_vs_phrase_end_ms": -268
+  },
+  "hey_jarvis": {
+   "detected": "3/3",
+   "best_score": 0.998,
+   "detect_vs_phrase_end_ms": -237
+  },
+  "hey_mycroft": {
+   "detected": "3/3",
+   "best_score": 0.999,
+   "detect_vs_phrase_end_ms": 5
+  }
+ }
+}
