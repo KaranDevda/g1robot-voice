@@ -1,0 +1,17 @@
+clip,engine,lang,sentence_no,text
+clip01,kokoro,en,3,Turn on the light.
+clip02,kokoro,en,1,What is the weather like today?
+clip03,kokoro,hi,1,आज मौसम कैसा है?
+clip04,piper,en,2,Please move forward two steps and then stop.
+clip05,piper,en,3,Turn on the light.
+clip06,piper,hi,2,कृपया दो कदम आगे बढ़ो और फिर रुक जाओ।
+clip07,kokoro,en,2,Please move forward two steps and then stop.
+clip08,kokoro,hi,4,बत्ती बंद कर दो।
+clip09,piper,en,1,What is the weather like today?
+clip10,kokoro,hi,2,कृपया दो कदम आगे बढ़ो और फिर रुक जाओ।
+clip11,piper,en,4,Turn off the light.
+clip12,piper,hi,3,बत्ती जला दो।
+clip13,piper,hi,1,आज मौसम कैसा है?
+clip14,kokoro,hi,3,बत्ती जला दो।
+clip15,piper,hi,4,बत्ती बंद कर दो।
+clip16,kokoro,en,4,Turn off the light.

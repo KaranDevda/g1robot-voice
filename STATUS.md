@@ -7,7 +7,7 @@
 | V02 | Speaker output (Mac) | Works (1000 Hz tone heard by mic); redo with fixed volume |
 | V03 | Wake word | Script exists (04_wake_word.py), not measured |
 | V04 | STT comparison | Synthetic-voice results done (docs/research/voice/phase2-results.md); real voice + Hinglish need your recordings |
-| V05 | TTS comparison | Not started |
+| V05 | TTS comparison | Speed done; quality rating (blind clips on Desktop) pending |
 | V06 | Speak→STT→AI→TTS | Script exists (03), not measured |
 | V07 | Offline assistant | Script exists (05), not measured |
 | V08 | VAD/noise/interruption | Not started |
