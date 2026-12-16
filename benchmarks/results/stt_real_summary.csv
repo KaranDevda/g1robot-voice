@@ -1,0 +1,14 @@
+summary,set,model,lang,whisper_lang,n,wer_pct,lat_median_s,lat_p95_s,rtf_median,ram_mb
+True,real,base,en,en,20,68.5,0.089,0.129,0.052,241
+True,real,base,hi,hi,20,110.8,0.535,2.133,0.273,231
+True,real,base,hinglish,hi,20,160.0,0.665,2.314,0.284,241
+True,real,base,hinglish,en,20,100.5,0.083,0.146,0.046,247
+True,real,small,en,en,20,56.7,0.263,0.317,0.158,471
+True,real,small,hi,hi,20,96.4,1.138,10.545,0.492,472
+True,real,small,hinglish,hi,20,141.7,1.539,11.075,0.766,474
+True,real,small,hinglish,en,20,94.2,0.272,0.374,0.146,469
+True,real,small.en,en,en,20,45.1,0.264,0.331,0.146,473
+True,real,large-v3-turbo,en,en,20,47.6,1.256,1.32,0.673,801
+True,real,large-v3-turbo,hi,hi,20,69.4,1.636,3.146,0.74,829
+True,real,large-v3-turbo,hinglish,hi,20,131.2,1.688,2.845,0.943,835
+True,real,large-v3-turbo,hinglish,en,20,104.0,1.817,2.153,0.965,836
