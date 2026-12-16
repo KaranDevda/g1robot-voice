@@ -79,3 +79,13 @@ Reading it:
 - Cloud voices (Sarvam Bulbul, ElevenLabs) not yet tested: need API keys.
 
 **Quality rating (pending):** 16 shuffled, unlabeled clips are in `~/Desktop/G1_TTS_blind_test/`. Rate each 1-5 for natural and clear in `ratings.csv`; 3 people. Answer key: `benchmarks/results/tts_blind_key.csv` (do not open until rated).
+
+### V05 quality ratings (blind, 16 clips, one ratings sheet from Karan; 4 clips per engine per language)
+| Engine / lang | Natural (1-5) | Clear (1-5) |
+|---|---|---|
+| Kokoro EN | 4.25 | 4.50 |
+| Piper EN | 2.75 | 3.25 |
+| Kokoro HI | 2.50 | 3.75 |
+| Piper HI | 3.00 | 3.75 |
+Only 4 clips per cell and one sheet (the SOP asks for 3 raters), so treat as indicative. Raw sheet: `benchmarks/results/tts_ratings_karan.csv`.
+Reading: English: Kokoro clearly sounds better (4.25 vs 2.75 natural) but is about 14x slower and heavier. Hindi: no clear winner, Piper is as good or slightly better and far faster, so Piper is the offline Hindi voice. Recommendation for now: Piper as the offline fallback (both languages); a natural voice (Kokoro on a stronger host, or cloud) only for English when speed allows.
