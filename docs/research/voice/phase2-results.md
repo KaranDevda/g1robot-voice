@@ -89,3 +89,11 @@ Reading it:
 | Piper HI | 3.00 | 3.75 |
 Only 4 clips per cell and one sheet (the SOP asks for 3 raters), so treat as indicative. Raw sheet: `benchmarks/results/tts_ratings_karan.csv`.
 Reading: English: Kokoro clearly sounds better (4.25 vs 2.75 natural) but is about 14x slower and heavier. Hindi: no clear winner, Piper is as good or slightly better and far faster, so Piper is the offline Hindi voice. Recommendation for now: Piper as the offline fallback (both languages); a natural voice (Kokoro on a stronger host, or cloud) only for English when speed allows.
+
+## V03 wake word, automated part (openWakeWord onnx, Mac, 3 pretrained models running together)
+| Item | Result |
+|---|---|
+| Compute per 80 ms frame (3 models) | 1.7 ms median, 1.8 ms p95; about 2 % of one core in real time; RAM 220 MB |
+| False accepts on your 60 real non-wake sentences (2.5 min) | 0 activations for alexa, hey_jarvis, hey_mycroft (max score 0.001 / 0.04 / 0.0). Far too little audio to claim a per-hour rate |
+| Synthetic positives (Piper says the phrase) | alexa, hey_jarvis, hey_mycroft all detected, scores 0.998-1.0. The three runs are the same audio, so this only shows the model and pipeline work |
+Pending: live test with your voice (`benchmarks/wake_live.py`: 10 true-accept trials and a 90 s false-accept check) and a custom "Hey G1" model (training needs the openWakeWord Colab pipeline; English phonemes only).
