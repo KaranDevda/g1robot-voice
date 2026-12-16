@@ -3,10 +3,10 @@
 |---|---|---|
 | P0 | Repo, env, contracts, Mac baseline | Done on Mac (Pi/ESP32 steps wait for hardware) |
 | P1 | Voice research, shortlist, architecture | Done, awaiting team review (docs/research/voice/phase1-gate.md) |
-| V01 | Mic recording (Mac) | Demo script exists (demos/01_record.py) |
-| V02 | Speaker output (Mac) | Demo script exists (demos/02_speaker.py) |
+| V01 | Mic recording (Mac) | Works; noise floor -38 dBFS (room noisy), redo in quiet room |
+| V02 | Speaker output (Mac) | Works (1000 Hz tone heard by mic); redo with fixed volume |
 | V03 | Wake word | Script exists (04_wake_word.py), not measured |
-| V04 | STT comparison | benchmark script exists (06), not formalised |
+| V04 | STT comparison | Synthetic-voice results done (docs/research/voice/phase2-results.md); real voice + Hinglish need your recordings |
 | V05 | TTS comparison | Not started |
 | V06 | Speak→STT→AI→TTS | Script exists (03), not measured |
 | V07 | Offline assistant | Script exists (05), not measured |
