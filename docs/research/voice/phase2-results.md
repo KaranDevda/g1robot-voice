@@ -105,3 +105,16 @@ Pending: live test with your voice (`benchmarks/wake_live.py`: 10 true-accept tr
 | False accepts | **0 in 90 s** of normal talk (about 2.5 min earlier on recorded sentences: also 0) |
 | Delay from beep to detection | median 1.2 s, range 1.0-1.5 s (one trial 3.2 s). This includes your reaction time and saying the phrase (about 0.8 s), so it is not model latency; detection fires close to the end of the phrase (synthetic test: about 0 to -270 ms around phrase end) |
 Reading: openWakeWord works well enough on a close mic: 90 % hits, no false triggers in 90 s. Scores of 0.5-0.7 on some hits mean the threshold is a tradeoff: lowering it catches more but raises false accepts. Sample is small (10 trials, 90 s); a real false-accept rate needs hours of audio, in noise, with the robot's own speaker playing. Not yet tested: noise, distance, accent variation across people, Pi 4, a custom "Hey G1".
+
+## V06 automated: speech -> STT -> AI -> TTS (Mac, all offline, your recorded voice, 10 EN + 10 HI)
+Models: whisper.cpp small.en (EN) / large-v3-turbo (HI), Llama 3.2 3B Q4 (llama-server, Metal), Piper. Script: `benchmarks/v06_loop.py`, raw: `benchmarks/results/v06_loop.json`. "End to first sound" = 0.9 s end-of-speech wait (VAD tail setting) + STT + LLM + Piper first chunk. The reply is not streamed.
+| | STT | LLM (60 tokens max) | TTS first chunk | **End of speech to first sound** (median / p95) | Ran |
+|---|---|---|---|---|---|
+| English | 0.27 s | 0.35 s | 0.05 s | **1.58 s / 1.99 s** | 10/10 |
+| Hindi | 1.31 s | 0.77 s | 0.09 s | **3.05 s / 3.45 s** | 10/10 |
+Reading:
+- On this Mac the loop meets the SOP target (under 3-4 s): English 1.6 s, Hindi 3.0 s. About 0.9 s is the VAD wait; it can be cut to about 0.6 s at some risk of clipping slow speakers.
+- Hindi is slower mainly because it needs large-v3-turbo (1.3 s). On a Pi 4 this will be much worse, which is the argument for cloud STT for Hindi.
+- STT output quality shows in the replies: small mistakes in Hindi ("करपया", "रुख") but the loop still answered.
+- **The AI answers are not good enough yet (Tarun's part):** the local 3B model made things up (invented the time "3:45 PM", the weather), answered an English command in Hinglish (en07), and treated "turn left and then turn right" as chat. Commands must go to tool-calling with the whitelist, not free chat, and time/weather need real data.
+- Not covered here: live microphone and speaker, wake word chained in front, interruption. Those are the live demo 03/05 and V08.
