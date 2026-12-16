@@ -1,0 +1,8 @@
+summary,set,model,lang,whisper_lang,n,wer_pct,lat_median_s,lat_p95_s,rtf_median,ram_mb
+True,synth,base,en,en,20,0.8,0.077,0.082,0.056,203
+True,synth,base,hi,hi,20,100.0,0.099,0.16,0.062,239
+True,synth,small,en,en,20,0.8,0.271,0.286,0.195,411
+True,synth,small,hi,hi,20,32.0,0.322,0.532,0.197,417
+True,synth,small.en,en,en,20,1.7,0.269,0.293,0.195,410
+True,synth,large-v3-turbo,en,en,20,0.8,1.22,1.252,0.883,797
+True,synth,large-v3-turbo,hi,hi,20,12.9,1.311,1.364,0.796,805

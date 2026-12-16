@@ -1,0 +1,18 @@
+{
+ "v01": {
+  "device": "MacBook Air Microphone",
+  "noise_floor_dbfs": -40.2,
+  "peak_dbfs": -25.9,
+  "clipping": false
+ },
+ "v02_tone": {
+  "heard_level_dbfs": -36.9,
+  "snr_db": 3.3,
+  "peak_hz": 1000
+ },
+ "v02_speech": {
+  "heard_level_dbfs": -40.2,
+  "snr_db": -0.0,
+  "clipping": false
+ }
+}
