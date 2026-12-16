@@ -46,3 +46,19 @@ Verdict: V01/V02 pass as "works", but are **not valid measurements** yet; redo t
 **Do not use these numbers.** They are far worse than the synthetic run (about 1 % English), and the cause is mostly my recorder, not the models: `record_until_silence` started saving only after the VAD fired, so the first syllable or word was cut (32 of 60 files start already loud). Examples: "Turn on the light" became "on the right"; "What is the weather" became "Bye-bye". Also en01 was very quiet (peak 0.03).
 Fix: a 450 ms pre-roll buffer in `g1voice.py`. The clipped set is kept as `benchmarks/datasets/audio_real_v1_clipped/`. **The set must be recorded again** with the fixed recorder; the same bug would have hurt the live demos 03-05, so this was worth finding.
 Early signal even from clipped audio: Hinglish is the hardest case for every Whisper model on this Mac, as expected.
+
+## Real-voice STT, second run (Karan, MacBook mic, 20 sentences per language, 2 runs, onset fix applied)
+Audio was trimmed to the first spoken burst (`audio_realfirst/`): the raw files often hold the sentence twice (about 5.4 s long) and Whisper then prints it twice, which scored 25-45 % WER for English. Cause not confirmed (either read twice, or a recorder problem); check before the next recording.
+
+| Model | EN WER | HI WER | Hinglish WER | Latency median (p95) | RTF | RAM |
+|---|---|---|---|---|---|---|
+| base | 3.3 % | 97.5 % (Urdu script) | 66.6 % (-l hi) / 96.6 % (-l en) | 0.09 s (0.11) | 0.04 | 220 MB |
+| small | 1.7 % | 33.0 % | 165 % / 101 % | 0.27 s (0.29) | 0.13 | 410 MB |
+| small.en | 0.8 % | n/a | n/a | 0.27 s (0.29) | 0.14 | 409 MB |
+| large-v3-turbo | 0.0 % | 11.6 % | 160 % / 90 % | 1.5-1.9 s | 0.8-0.96 | 800 MB |
+
+Reading it:
+- English with a real voice on a quiet Mac: tiny-to-small models are enough (base 3.3 %, small.en 0.8 %).
+- Hindi: only large-v3-turbo is good (11.6 %); small has about a third of the words wrong; base is unusable. large-v3-turbo runs at about real time on this Mac, so it is too heavy for a Pi 4: Hindi needs cloud STT or accepts small's errors.
+- Hinglish: not solved by any model. Scores above 100 % are partly a script mismatch (references are Roman letters, `-l hi` outputs Devanagari), so this WER is not a fair measure for Hinglish; need a transliteration-aware metric or Roman-script output (cloud: Sarvam Saaras code-mixed mode). Spot checks with `-l en` show it often hears the meaning but garbles Hindi words.
+- These are clean, close-mic numbers on a Mac; the Pi 4 and a noisy room will be worse.
