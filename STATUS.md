@@ -1,7 +1,8 @@
 # G1 Voice – Status board (Karan)
 | ID | Task | Status |
 |---|---|---|
-| P0 | Repo, env, contracts, Mac baseline | In progress |
+| P0 | Repo, env, contracts, Mac baseline | Done on Mac (Pi/ESP32 steps wait for hardware) |
+| P1 | Voice research, shortlist, architecture | Done, awaiting team review (docs/research/voice/phase1-gate.md) |
 | V01 | Mic recording (Mac) | Demo script exists (demos/01_record.py) |
 | V02 | Speaker output (Mac) | Demo script exists (demos/02_speaker.py) |
 | V03 | Wake word | Script exists (04_wake_word.py), not measured |
