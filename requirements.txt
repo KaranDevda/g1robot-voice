@@ -1,0 +1,8 @@
+sounddevice
+soundfile
+numpy
+requests
+openwakeword
+webrtcvad-wheels
+piper-tts
+websockets

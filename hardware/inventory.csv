@@ -1,0 +1,9 @@
+item,model,qty_owned,qty_needed,status,link,price_inr,date_checked
+Raspberry Pi 4 8GB,,,1,,,,
+ESP32-S3 dev board,,,1,,,,
+I2S MEMS mic,INMP441,,2,,,,
+I2S amp,MAX98357A,,1,,,,
+Speaker 3W 4ohm,,,1,,,,
+USB mic / mic array,,,1,,,,
+microSD / SSD,,,1,,,,
+5V 3A PSU,,,1,,,,

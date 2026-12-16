@@ -1,0 +1,58 @@
+[
+ {
+  "model": "small.en",
+  "lang": "en",
+  "audio_s": 1.5,
+  "stt_s": 0.25,
+  "said": "What is the weather like today?",
+  "heard": "What is the weather like today?"
+ },
+ {
+  "model": "small.en",
+  "lang": "en",
+  "audio_s": 2.46,
+  "stt_s": 0.26,
+  "said": "Please move forward two steps and then stop.",
+  "heard": "Please move forward two steps and then stop."
+ },
+ {
+  "model": "large-v3-turbo",
+  "lang": "en",
+  "audio_s": 1.65,
+  "stt_s": 1.25,
+  "said": "What is the weather like today?",
+  "heard": "What is the weather like today?"
+ },
+ {
+  "model": "large-v3-turbo",
+  "lang": "en",
+  "audio_s": 2.33,
+  "stt_s": 1.22,
+  "said": "Please move forward two steps and then stop.",
+  "heard": "Please move forward two steps and then stop."
+ },
+ {
+  "model": "large-v3-turbo",
+  "lang": "hi",
+  "audio_s": 1.53,
+  "stt_s": 1.25,
+  "said": "आज मौसम कैसा है?",
+  "heard": "आज मौसम कैसा है?"
+ },
+ {
+  "model": "large-v3-turbo",
+  "lang": "hi",
+  "audio_s": 3.13,
+  "stt_s": 1.42,
+  "said": "कृपया दो कदम आगे बढ़ो और फिर रुक जाओ।",
+  "heard": "प्रिपया दो कदम आगे बढ़ो और फिर रुख जाओ."
+ },
+ {
+  "tts_en_s": 0.07,
+  "audio_s": 2.31
+ },
+ {
+  "tts_hi_s": 0.06,
+  "audio_s": 2.73
+ }
+]
