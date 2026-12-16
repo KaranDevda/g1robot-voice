@@ -5,7 +5,7 @@
 | P1 | Voice research, shortlist, architecture | Done, awaiting team review (docs/research/voice/phase1-gate.md) |
 | V01 | Mic recording (Mac) | Works; noise floor -38 dBFS (room noisy), redo in quiet room |
 | V02 | Speaker output (Mac) | Works (1000 Hz tone heard by mic); redo with fixed volume |
-| V03 | Wake word | Automated part done (cost, synthetic); live voice test pending (benchmarks/wake_live.py) |
+| V03 | Wake word | Done on Mac: 9/10 hits, 0 false in 90 s, ~2% CPU; custom "Hey G1", noise and Pi pending |
 | V04 | STT comparison | Synthetic-voice results done (docs/research/voice/phase2-results.md); real voice + Hinglish need your recordings |
 | V05 | TTS comparison | Speed done; quality rating (blind clips on Desktop) pending |
 | V06 | Speak→STT→AI→TTS | Script exists (03), not measured |

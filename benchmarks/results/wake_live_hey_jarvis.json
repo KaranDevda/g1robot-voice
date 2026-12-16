@@ -1,0 +1,74 @@
+{
+ "word": "hey_jarvis",
+ "threshold": 0.5,
+ "trials": [
+  {
+   "i": 1,
+   "detected": true,
+   "delay_s": 1.46,
+   "score": 0.97
+  },
+  {
+   "i": 2,
+   "detected": true,
+   "delay_s": 1.06,
+   "score": 0.97
+  },
+  {
+   "i": 3,
+   "detected": true,
+   "delay_s": 0.98,
+   "score": 0.94
+  },
+  {
+   "i": 4,
+   "detected": true,
+   "delay_s": 1.06,
+   "score": 0.52
+  },
+  {
+   "i": 5,
+   "detected": true,
+   "delay_s": 1.21,
+   "score": 0.8
+  },
+  {
+   "i": 6,
+   "detected": true,
+   "delay_s": 1.22,
+   "score": 0.93
+  },
+  {
+   "i": 7,
+   "detected": true,
+   "delay_s": 1.22,
+   "score": 0.66
+  },
+  {
+   "i": 8,
+   "detected": false,
+   "delay_s": null,
+   "score": null
+  },
+  {
+   "i": 9,
+   "detected": true,
+   "delay_s": 3.22,
+   "score": 0.57
+  },
+  {
+   "i": 10,
+   "detected": true,
+   "delay_s": 1.14,
+   "score": 0.9
+  }
+ ],
+ "true_accept": "9/10",
+ "delay_median_s": 1.21,
+ "false_accepts": {
+  "seconds": 90,
+  "activations": 0,
+  "events": [],
+  "per_hour": 0.0
+ }
+}

@@ -97,3 +97,11 @@ Reading: English: Kokoro clearly sounds better (4.25 vs 2.75 natural) but is abo
 | False accepts on your 60 real non-wake sentences (2.5 min) | 0 activations for alexa, hey_jarvis, hey_mycroft (max score 0.001 / 0.04 / 0.0). Far too little audio to claim a per-hour rate |
 | Synthetic positives (Piper says the phrase) | alexa, hey_jarvis, hey_mycroft all detected, scores 0.998-1.0. The three runs are the same audio, so this only shows the model and pipeline work |
 Pending: live test with your voice (`benchmarks/wake_live.py`: 10 true-accept trials and a 90 s false-accept check) and a custom "Hey G1" model (training needs the openWakeWord Colab pipeline; English phonemes only).
+
+## V03 live result (Karan's voice, "hey jarvis", MacBook mic, quiet room, threshold 0.5)
+| Metric | Result |
+|---|---|
+| True accept | **9 / 10** (trial 8 missed; scores 0.52-0.97, three trials under 0.7) |
+| False accepts | **0 in 90 s** of normal talk (about 2.5 min earlier on recorded sentences: also 0) |
+| Delay from beep to detection | median 1.2 s, range 1.0-1.5 s (one trial 3.2 s). This includes your reaction time and saying the phrase (about 0.8 s), so it is not model latency; detection fires close to the end of the phrase (synthetic test: about 0 to -270 ms around phrase end) |
+Reading: openWakeWord works well enough on a close mic: 90 % hits, no false triggers in 90 s. Scores of 0.5-0.7 on some hits mean the threshold is a tradeoff: lowering it catches more but raises false accepts. Sample is small (10 trials, 90 s); a real false-accept rate needs hours of audio, in noise, with the robot's own speaker playing. Not yet tested: noise, distance, accent variation across people, Pi 4, a custom "Hey G1".
