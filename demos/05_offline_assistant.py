@@ -29,7 +29,14 @@ def save_heard(audio, n):
     d = Path(__file__).parent.parent/"out/live"; d.mkdir(parents=True, exist_ok=True); save_wav(d/f"heard_{n:03d}.wav", audio)
 
 if __name__ == "__main__":
-    ap = argparse.ArgumentParser(); ap.add_argument("--lang", choices=list(MODES), default="en"); ap.add_argument("--barge-in", action="store_true"); args = ap.parse_args()
+    ap = argparse.ArgumentParser(); ap.add_argument("--lang", choices=list(MODES), default="en"); ap.add_argument("--barge-in", action="store_true")
+    ap.add_argument("--device", default="", help="part of the name of the mic AND speaker to use, e.g. --device MacBook (default: the Mac's current default devices, which may be Bluetooth earbuds)"); args = ap.parse_args()
+    if args.device:   # pick mic and speaker by name, without changing the Mac's own settings
+        ds = sd.query_devices(); find = lambda ch: next((i for i, d in enumerate(ds) if args.device.lower() in d["name"].lower() and d[ch] > 0), None)
+        i_in, i_out = find("max_input_channels"), find("max_output_channels")
+        if i_in is None or i_out is None: sys.exit(f"no input and output device with '{args.device}' in its name: " + ", ".join(d["name"] for d in ds))
+        sd.default.device = (i_in, i_out)
+    print(f"mic: {sd.query_devices(kind='input')['name']}  |  speaker: {sd.query_devices(kind='output')['name']}")
     model, wlang = MODES[args.lang]; ui = "hi" if args.lang == "hi" else "en"
     def say(key): a, r = tts(SAY[ui][key], ui); play(a, r)
     started = []   # model servers this run started (stopped again on exit; ones that were already running are left alone)

@@ -156,6 +156,12 @@ SYSTEM = ("You are G1, a friendly helper robot. You hear people through a microp
           "Reply in one or two short spoken sentences. No lists, no markdown, no emoji. Reply in the language the person used "
           "(English, Hindi in Devanagari, or Hinglish).")
 
+def trim_to_sentence(text):
+    """Cuts text that was stopped by the token limit back to its last complete sentence (. ! ? or the Hindi danda). Unchanged if it has no full sentence."""
+    import re
+    m = list(re.finditer(r"[.!?।](?=\s|$)", text))
+    return text[:m[-1].end()].strip() if m else text
+
 def ask(history, text, mode="local"):
     if mode == "askg1":
         base, key, model = os.environ["ASKG1_BASE_URL"].rstrip("/"), os.environ["ASKG1_API_KEY"], os.environ.get("ASKG1_MODEL", "g1-chat")
@@ -164,7 +170,8 @@ def ask(history, text, mode="local"):
         url, headers, model = f"http://127.0.0.1:{PORTS['llama']}/v1/chat/completions", {}, "local"
     msgs = [{"role": "system", "content": SYSTEM}] + history[-8:] + [{"role": "user", "content": text}]
     r = requests.post(url, headers=headers, json={"model": model, "messages": msgs, "max_tokens": 120, "temperature": 0.5}, timeout=60)
-    r.raise_for_status(); reply = r.json()["choices"][0]["message"]["content"].strip()
+    r.raise_for_status(); ch = r.json()["choices"][0]; reply = ch["message"]["content"].strip()
+    if ch.get("finish_reason") == "length": reply = trim_to_sentence(reply)   # hit the 120-token limit: do not speak a sentence cut in half
     history += [{"role": "user", "content": text}, {"role": "assistant", "content": reply}]
     return reply
 
