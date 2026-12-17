@@ -1,0 +1,115 @@
+{
+ "thresholds": [
+  0.5,
+  0.7,
+  0.9
+ ],
+ "hey_jarvis_other_voices": {
+  "0.5": "26/30",
+  "0.7": "25/30",
+  "0.9": "23/30"
+ },
+ "hey_jarvis_best_score_per_voice": {
+  "Daniel 120 wpm": 0.986,
+  "Daniel 175 wpm": 0.995,
+  "Daniel 230 wpm": 0.851,
+  "Karen 120 wpm": 0.996,
+  "Karen 175 wpm": 0.998,
+  "Karen 230 wpm": 0.114,
+  "Samantha 120 wpm": 0.999,
+  "Samantha 175 wpm": 0.999,
+  "Samantha 230 wpm": 0.986,
+  "Rishi 120 wpm": 0.992,
+  "Rishi 175 wpm": 0.996,
+  "Rishi 230 wpm": 0.485,
+  "Lekha 120 wpm": 0.976,
+  "Lekha 175 wpm": 0.823,
+  "Lekha 230 wpm": 0.021,
+  "Fred 120 wpm": 0.999,
+  "Fred 175 wpm": 0.999,
+  "Fred 230 wpm": 0.95,
+  "Ralph 120 wpm": 0.972,
+  "Ralph 175 wpm": 0.969,
+  "Ralph 230 wpm": 0.439,
+  "Kathy 120 wpm": 0.999,
+  "Kathy 175 wpm": 0.998,
+  "Kathy 230 wpm": 0.969,
+  "Albert 120 wpm": 0.992,
+  "Albert 175 wpm": 0.998,
+  "Albert 230 wpm": 0.676,
+  "piper x0.8": 0.996,
+  "piper x1.0": 0.996,
+  "piper x1.25": 0.997
+ },
+ "look_alike_phrases_9_voices": {
+  "Hey Travis": {
+   "max_score": 0.998,
+   "voices_ge_0.5": 4,
+   "voices_ge_0.7": 2,
+   "voices_ge_0.9": 1
+  },
+  "Hey Davis": {
+   "max_score": 0.144,
+   "voices_ge_0.5": 0,
+   "voices_ge_0.7": 0,
+   "voices_ge_0.9": 0
+  },
+  "Hey service": {
+   "max_score": 0.374,
+   "voices_ge_0.5": 0,
+   "voices_ge_0.7": 0,
+   "voices_ge_0.9": 0
+  },
+  "Hey Harvest": {
+   "max_score": 0.979,
+   "voices_ge_0.5": 3,
+   "voices_ge_0.7": 3,
+   "voices_ge_0.9": 2
+  },
+  "Jarvis": {
+   "max_score": 0.998,
+   "voices_ge_0.5": 3,
+   "voices_ge_0.7": 3,
+   "voices_ge_0.9": 3
+  },
+  "Hey Jar": {
+   "max_score": 0.99,
+   "voices_ge_0.5": 7,
+   "voices_ge_0.7": 7,
+   "voices_ge_0.9": 3
+  },
+  "Okay Google": {
+   "max_score": 0.002,
+   "voices_ge_0.5": 0,
+   "voices_ge_0.7": 0,
+   "voices_ge_0.9": 0
+  },
+  "Hey Mycroft": {
+   "max_score": 0.002,
+   "voices_ge_0.5": 0,
+   "voices_ge_0.7": 0,
+   "voices_ge_0.9": 0
+  },
+  "Hello Jarvis": {
+   "max_score": 0.999,
+   "voices_ge_0.5": 8,
+   "voices_ge_0.7": 8,
+   "voices_ge_0.9": 6
+  },
+  "Hey there": {
+   "max_score": 0.058,
+   "voices_ge_0.5": 0,
+   "voices_ge_0.7": 0,
+   "voices_ge_0.9": 0
+  }
+ },
+ "continuous_speech": {
+  "minutes": 8.3,
+  "wake_ups_by_threshold": {
+   "0.5": 0,
+   "0.7": 0,
+   "0.9": 0
+  },
+  "max_score": 0.238
+ }
+}
