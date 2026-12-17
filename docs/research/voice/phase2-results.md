@@ -118,3 +118,16 @@ Reading:
 - STT output quality shows in the replies: small mistakes in Hindi ("करपया", "रुख") but the loop still answered.
 - **The AI answers are not good enough yet (Tarun's part):** the local 3B model made things up (invented the time "3:45 PM", the weather), answered an English command in Hinglish (en07), and treated "turn left and then turn right" as chat. Commands must go to tool-calling with the whitelist, not free chat, and time/weather need real data.
 - Not covered here: live microphone and speaker, wake word chained in front, interruption. Those are the live demo 03/05 and V08.
+
+## V07 automated: offline chain with CPU, memory and network check (Mac M4, 10 EN + 10 HI of your recorded voice)
+Same models as V06 (whisper.cpp small.en / large-v3-turbo, Llama 3.2 3B Q4, Piper). Script: `benchmarks/v07_offline.py`, raw: `benchmarks/results/v07_offline.json`. Every 0.2 s it sampled CPU, memory and open network connections of the script and the model servers.
+| | STT | LLM | TTS first chunk | **End of speech to first sound** (median) | CPU avg / peak (100 = 1 core) | Ran |
+|---|---|---|---|---|---|---|
+| English | 0.25 s | 0.33 s | 0.06 s | **1.54 s** | 40 % / 92 % | 10/10 |
+| Hindi | 1.28 s | 0.60 s | 0.07 s | **2.88 s** | 18 % / 171 % | 10/10 |
+- **Memory:** peak 3.3 GB for the whole chain (both models loaded). Idle (models loaded, nothing happening): about 0 % CPU.
+- **Offline proof (partial):** no process opened any connection except to 127.0.0.1 during the run. This is not a Wi-Fi-off test; do that once in the live demo 05.
+- **Same speed as V06** (1.6 s / 3.0 s), so the chain is stable.
+- **Do not read the CPU numbers as Pi numbers.** On this Mac the GPU (Metal) does most of the model work, so CPU looks small. The Pi 4 has no such GPU, so expect far higher CPU and slower replies; 3.3 GB RAM would fit in 8 GB but with little room left. Measure on the Pi when it arrives.
+- **What degrades offline:** answer quality (3B model invents facts, see V06), no live data (time, weather), Hindi is slowest because it needs the bigger STT model.
+- Not covered: wake word and microphone in front of the chain (live demo 05 with Wi-Fi off).
