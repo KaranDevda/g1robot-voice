@@ -32,14 +32,14 @@ def make_vad(kind="silero", threshold=0.5, aggressiveness=2):
     from openwakeword.vad import VAD
     v = VAD(); return lambda f: v.predict(f, len(f)) > threshold
 
-def record_until_silence(max_s=12, silence_ms=900, start_timeout_s=8, vad="silero", threshold=0.5, warmup_frames=5, aggressiveness=2, prefix=None):
+def record_until_silence(max_s=12, silence_ms=900, start_timeout_s=8, vad="silero", threshold=0.5, warmup_frames=5, aggressiveness=2, prefix=None, preroll_ms=1000):
     """Records one spoken phrase: waits for speech, stops after silence_ms of quiet.
     vad="silero" (default, threshold 0.5) or "webrtc". warmup_frames: the first frames of a new stream are ignored, because WebRTC flags the first 3-4 frames of ANY
     input as speech (V08 finding) and would start a recording on silence.
     prefix: audio already captured (after a barge-in) that the recording continues from."""
     is_speech = make_vad(vad, threshold, aggressiveness); frame = SR*30//1000  # 30 ms frames
     out, heard, quiet, t0, n = ([prefix], True, 0, time.time(), 0) if prefix is not None else ([], False, 0, time.time(), 0)
-    from collections import deque; pre = deque(maxlen=15)  # 450 ms pre-roll: Silero fires ~300 ms after the first sound, WebRTC after the first syllable; keep what came before
+    from collections import deque; pre = deque(maxlen=preroll_ms//30)  # pre-roll: Silero fires a median 120 ms after speech starts but 12 % of sentences >450 ms late (soft starts), so keep 1 s (a 450 ms pre-roll cut first words in the 17 Dec recording)
     with sd.InputStream(samplerate=SR, channels=1, dtype="int16", blocksize=frame) as s:
         while time.time()-t0 < max_s:
             data, _ = s.read(frame); chunk = data[:, 0]; n += 1
