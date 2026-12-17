@@ -10,6 +10,6 @@
 | V05 | TTS comparison | Speed done; quality rating (blind clips on Desktop) pending |
 | V06 | Speak→STT→AI→TTS | Automated loop done on Mac (EN 1.6 s, HI 3.0 s, 10/10); live mic run pending |
 | V07 | Offline assistant | Automated run done on Mac (EN 1.5 s, HI 2.9 s, 3.3 GB RAM, no outside connections); live run with Wi-Fi off and Pi pending |
-| V08 | VAD/noise/interruption | Automated simulation done on Mac (Silero beats WebRTC; plain VAD cannot barge-in; recorder startup bug found); live test with real fan/TV/speaker pending |
+| V08 | VAD/noise/interruption | Simulation done; recorder now uses Silero + startup fix (checked with clips, not live mic); barge-in needs echo gate/AEC; live test with real fan/TV/speaker pending |
 | V09 | ESP32 front end | Needs hardware |
 Pi / ESP32 steps wait for hardware.
