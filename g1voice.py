@@ -32,12 +32,13 @@ def make_vad(kind="silero", threshold=0.5, aggressiveness=2):
     from openwakeword.vad import VAD
     v = VAD(); return lambda f: v.predict(f, len(f)) > threshold
 
-def record_until_silence(max_s=12, silence_ms=900, start_timeout_s=8, vad="silero", threshold=0.5, warmup_frames=5, aggressiveness=2):
+def record_until_silence(max_s=12, silence_ms=900, start_timeout_s=8, vad="silero", threshold=0.5, warmup_frames=5, aggressiveness=2, prefix=None):
     """Records one spoken phrase: waits for speech, stops after silence_ms of quiet.
     vad="silero" (default, threshold 0.5) or "webrtc". warmup_frames: the first frames of a new stream are ignored, because WebRTC flags the first 3-4 frames of ANY
-    input as speech (V08 finding) and would start a recording on silence."""
+    input as speech (V08 finding) and would start a recording on silence.
+    prefix: audio already captured (after a barge-in) that the recording continues from."""
     is_speech = make_vad(vad, threshold, aggressiveness); frame = SR*30//1000  # 30 ms frames
-    out, heard, quiet, t0, n = [], False, 0, time.time(), 0
+    out, heard, quiet, t0, n = ([prefix], True, 0, time.time(), 0) if prefix is not None else ([], False, 0, time.time(), 0)
     from collections import deque; pre = deque(maxlen=15)  # 450 ms pre-roll: Silero fires ~300 ms after the first sound, WebRTC after the first syllable; keep what came before
     with sd.InputStream(samplerate=SR, channels=1, dtype="int16", blocksize=frame) as s:
         while time.time()-t0 < max_s:
@@ -56,6 +57,43 @@ def record_until_silence(max_s=12, silence_ms=900, start_timeout_s=8, vad="siler
 
 def play(samples, rate):
     sd.play(samples, rate); sd.wait()
+
+_ECHO = {"delay": None, "k": None}   # learned: how many 30 ms frames the robot's voice takes to reach the mic, and mic level / playback level
+
+def _calibrate_echo(mic, ref, min_frames=30):
+    """From a reply played with nobody talking: finds the speaker-to-mic delay (frames) and the echo ratio. Returns (delay, ratio) or None if the echo is not clearly visible."""
+    m, r = np.asarray(mic, float), np.asarray(ref[:len(mic)], float)
+    if len(m) < min_frames: return None
+    best = max(((np.corrcoef(m[d:], r[:len(r)-d])[0, 1], d) for d in range(2, 25)), default=(0, 0))
+    if not best[0] > 0.4: return None
+    d = best[1]; rat = [m[j]/max(r[max(0, j-d-2):j-d+3]) for j in range(d+2, len(m)) if max(r[max(0, j-d-2):j-d+3]) > 500]
+    return (d, float(np.percentile(rat, 90))) if len(rat) >= 10 else None
+
+def play_interruptible(samples, rate, margin=1.5, n_frames=3, floor=400.0, vad="silero", calib_frames=45):
+    """Plays the robot's voice and listens at the same time. If the user talks over it, playback stops and the mic audio of the interruption so far is returned: (interrupted, prefix).
+    No real echo cancellation: the robot's own voice reaches the mic about 0.3 s late at roughly 10 % of the playback level (measured on the MacBook). A mic frame counts as the user only
+    when it is `margin` (1.5 = +3.5 dB) above the echo expected from the playback of that moment, is clearly loud (floor) and Silero says speech for n_frames in a row.
+    The delay and echo ratio are measured on the first replies (no barge-in for the first ~1.4 s of the very first reply) and refreshed after every uninterrupted reply.
+    Limits (V08): the user must be clearly louder than the echo; a loud speaker next to the mic makes it fail."""
+    from scipy.signal import resample_poly
+    ref = np.asarray(samples, dtype=np.float64)
+    if rate != SR: ref = resample_poly(ref, SR, rate)
+    ref = np.clip(ref, -32768, 32767).astype(np.int16); fr = SR*30//1000; nfr = -(-len(ref)//fr)
+    ref = np.concatenate([ref, np.zeros(nfr*fr-len(ref), np.int16)]).reshape(nfr, fr)
+    ref_rms = np.sqrt(np.mean(ref.astype(np.float64)**2, axis=1)); is_speech = make_vad(vad); mic_rms, hist, run = [], [], 0
+    with sd.Stream(samplerate=SR, channels=1, dtype="int16", blocksize=fr) as st:
+        for i in range(nfr):
+            st.write(ref[i].reshape(-1, 1)); mic = st.read(fr)[0][:, 0]; hist.append(mic); mic_rms.append(float(np.sqrt(np.mean(mic.astype(np.float64)**2))))
+            if _ECHO["k"] is None and i == calib_frames:
+                c = _calibrate_echo(mic_rms, ref_rms)
+                if c: _ECHO["delay"], _ECHO["k"] = c
+            if _ECHO["k"] is None or i < 8: continue
+            d = _ECHO["delay"]; env = float(max(ref_rms[max(0, i-d-2):max(1, i-d+3)]))
+            run = run+1 if (mic_rms[-1] > margin*_ECHO["k"]*env + floor and is_speech(mic)) else 0
+            if run >= n_frames: st.abort(); return True, np.concatenate(hist[-15:])
+    c = _calibrate_echo(mic_rms, ref_rms)          # uninterrupted reply: refresh (volume or device may have changed)
+    if c: _ECHO["delay"], _ECHO["k"] = c
+    return False, None
 
 def save_wav(path, samples, rate=SR):
     with wave.open(str(path), "wb") as w: w.setnchannels(1); w.setsampwidth(2); w.setframerate(rate); w.writeframes(np.asarray(samples, dtype=np.int16).tobytes())
@@ -76,7 +114,8 @@ def ensure_whisper(model="small.en", lang="en"):
     url = f"http://127.0.0.1:{PORTS['whisper']}/"
     if _up(url): return
     env = dict(os.environ, DYLD_LIBRARY_PATH=str(WHISPER_BIN))
-    subprocess.Popen([str(WHISPER_BIN/"whisper-server"), "-m", str(WHISPER_MODELS[model]), "--port", str(PORTS["whisper"]), "-l", lang, "-t", "4", "-nt", "--prompt", STT_PROMPT, "-bs", "5"],
+    extra = ["--prompt", STT_PROMPT, "-bs", "5"] if model.endswith(".en") or lang == "en" else []   # the English hint would bias Hindi/auto towards English
+    subprocess.Popen([str(WHISPER_BIN/"whisper-server"), "-m", str(WHISPER_MODELS[model]), "--port", str(PORTS["whisper"]), "-l", lang, "-t", "4", "-nt"] + extra,
                      env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     for _ in range(60):
         if _up(url): return
