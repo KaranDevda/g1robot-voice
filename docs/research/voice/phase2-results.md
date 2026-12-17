@@ -131,3 +131,36 @@ Same models as V06 (whisper.cpp small.en / large-v3-turbo, Llama 3.2 3B Q4, Pipe
 - **Do not read the CPU numbers as Pi numbers.** On this Mac the GPU (Metal) does most of the model work, so CPU looks small. The Pi 4 has no such GPU, so expect far higher CPU and slower replies; 3.3 GB RAM would fit in 8 GB but with little room left. Measure on the Pi when it arrives.
 - **What degrades offline:** answer quality (3B model invents facts, see V06), no live data (time, weather), Hindi is slowest because it needs the bigger STT model.
 - Not covered: wake word and microphone in front of the chain (live demo 05 with Wi-Fi off).
+
+## V08 automated: VAD in noise, end-of-speech, barge-in (Mac, simulated with your 60 recorded clips)
+Script: `benchmarks/v08_vad.py`, raw: `benchmarks/results/v08_vad.json` (first 5 frames ignored; `v08_vad_noguard.json` = same run without that guard). Detectors: WebRTC VAD aggressiveness 2 and 3 (what `record_until_silence` uses is 2) and Silero (bundled with openWakeWord), 30 ms frames. Noise is synthetic (fan, white hiss, 3-talker "TV" babble) plus your own 3 s room recording looped. **This is a simulation: no real TV/fan recording and no real speaker-to-mic path were used.** Live checks are still needed.
+
+**Phrase captured correctly** (started within the 450 ms pre-roll, did not stop early, and stopped after the 900 ms silence rule; speech at -26 dBFS, noise set by SNR):
+| Detector | SNR 20 dB | 10 dB | 5 dB | 0 dB |
+|---|---|---|---|---|
+| Fan / hiss / room, WebRTC 2 (current) | 68 % | 55 % | 33 % | 0 % |
+| Fan / hiss / room, WebRTC 3 | 75 % | 55 % | 33 % | 0 % |
+| Fan / hiss / room, **Silero 0.5** | **100 %** | **100 %** | **95 %** | **77 %** |
+| Fan / hiss / room, Silero 0.7 | 92 % | 84 % | 78 % | 45 % |
+| TV babble, WebRTC 2 / 3 | 0 % / 50 % | 0 % | 0 % | 0 % |
+| TV babble, Silero 0.5 | 100 % | 48 % | 23 % | 7 % |
+| TV babble, Silero 0.7 | 92 % | 73 % | 35 % | 23 % |
+
+Reading:
+- **WebRTC VAD is weak here.** Its failure is "never stops": steady noise keeps looking like speech, so the recorder waits until its 12 s limit. Your own room recording (-40 dBFS) is called speech 95 % of the time by WebRTC and 0 % by Silero. Loud steady fan/hiss (-25 dBFS) is called speech 100 % of the time.
+- **Silero 0.5 is the better choice for fan, hiss and room noise:** the phrase is captured in 95 %+ of cases down to 5 dB SNR. Its cost is a later start (median 270-330 ms after the first sound, still inside the 450 ms pre-roll). Threshold 0.7 clips more starts.
+- **TV or other people talking cannot be solved by a VAD.** Both detectors treat it as speech (Silero flags 83-96 % of TV-only frames). Needs a close-talk mic, a wake word gate, or a speaker-aware step (ASR/AI decides). This is the main open risk for a noisy workplace.
+- **End of speech:** when it works, the recorder stops within about ±0.3 s of the ideal 0.9 s wait for all detectors.
+- **Startup bug found in the recorder:** WebRTC reports the first 3-4 frames of any new stream as speech, even in a silent room. `record_until_silence` builds a fresh detector on every call, so it "hears speech" at once, then stops 0.9 s later with nothing useful (missed phrases 68 % in this test at SNR 20 before the guard). Fix: ignore the first ~5 frames (150 ms). Not yet applied to `g1voice.py`.
+
+**Barge-in (user interrupts while the robot talks)**, 6 robot replies (EN + HI), 12 interruptions, robot voice as echo in the mic at -40 / -30 / -20 dBFS, user at -26 dBFS:
+| Method | False interruptions | Interruption caught | Latency (median) |
+|---|---|---|---|
+| Plain VAD on the mic, any detector, any echo level | **100 %** | 0 % | n/a |
+| VAD plus echo gate (mic must be 6 dB above the expected echo), 3 frames in a row | 0 % | 83-100 % | 135-270 ms (450 ms at -20 dBFS) |
+- A plain VAD cannot do barge-in: it hears the robot's own voice and cuts it off every time. Needs echo cancellation (AEC) or at least gating against the known playback.
+- The gate used here knows the true echo level, so it is an upper bound, not a real AEC. At -20 dBFS echo (loud speaker next to the mic) the user is only 6 dB louder and success drops to 83 % with 450 ms delay.
+- Latency here is detector time only. Add audio buffers and the stop-playback call (roughly 50-100 ms, not measured).
+- Small sample (12 interruptions per cell): treat percentages as rough.
+
+**Recommendation for the design (to confirm live):** use Silero (threshold about 0.5) instead of WebRTC for end-of-speech, ignore the first 150 ms, plan AEC (WebRTC audio processing or speexdsp) or half-duplex ("robot does not listen while speaking, except for the wake word") for barge-in, and use a close mic or push-to-talk for noisy rooms.
