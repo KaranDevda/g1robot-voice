@@ -258,3 +258,14 @@ Second attempt (MacBook mic and speakers), two wake-ups, three questions:
 - **Update (Karan, 17 Dec):** he reports that the fan/TV noise test and the quiet-voice interruption test were both done during run 3. The log shows no turns for them (nothing printed for noise that is ignored, or for a missed interruption), so **there is no measured result**: it is not known whether the robot heard him over the noise, answered the TV, or caught the quiet interruption. Needs a result from him (heard / ignored / answered by itself; stopped / did not stop) or a repeat run.
 - **Results from Karan for run 3 (17 Dec, reported, not in the log):** (1) over fan/TV noise **it heard him**; (2) the quiet-voice interruption **stopped the robot**; (3) he did **not** test the TV saying "Hey Jarvis".
 - **The wake word is not voice-specific.** openWakeWord listens for the phrase, not for one person: the V03 synthetic test (a text-to-speech voice, not Karan) triggered "hey jarvis" 3/3 with score 0.998 (`wake_auto.json`). So a TV, a colleague or a recording that says "Hey Jarvis" will wake the robot. It is also not tested against a TV playing normal speech for hours (V03 false-accept test was only 2.5 min of room audio, 0 activations). Mitigations if needed: a higher threshold, a custom "Hey G1" model, or speaker verification (not built).
+
+## V03 extra: is the wake word voice-specific? (17 Dec, 10 other voices, software test)
+Script `benchmarks/wake_other_voices.py`, raw `benchmarks/results/wake_other_voices.json`. Nine macOS voices (Daniel, Karen, Samantha, Rishi, Lekha, Fred, Ralph, Kathy, Albert) at 3 speeds plus Piper at 3 speeds say "Hey Jarvis"; audio goes straight into openWakeWord ("hey_jarvis"). Synthetic voices only, no real TV, no room acoustics.
+| Test | Threshold 0.5 (current) | 0.7 | 0.9 |
+|---|---|---|---|
+| "Hey Jarvis" by other voices (30 clips) | **26/30 wake it** | 25/30 | 23/30 |
+| 8.3 min of continuous news-style speech, 9 voices (should not wake) | 0 wake-ups | 0 | 0 |
+- **Answer: it is not voice-specific.** Other voices wake it (87 % at 0.5). The misses were nearly all fast speech (230 words per minute) or one Hindi voice, not a sign of voice checking.
+- **Normal talk does not wake it:** 0 wake-ups in 8.3 minutes of continuous speech, highest score 0.24. A TV news voice talking is fine; **a TV saying "Hey Jarvis" would wake the robot**.
+- **Look-alikes do wake it** (voices out of 9 scoring at least 0.5): "Hello Jarvis" 8, "Hey Jar" 7, "Hey Travis" 4, "Jarvis" 3, "Hey Harvest" 3. Not woken: "Hey Davis", "Hey service", "Hey there", "Okay Google", "Hey Mycroft".
+- **Raising the threshold does not solve it:** at 0.9 "Hello Jarvis" still wakes 6 of 9 voices while real "Hey Jarvis" drops to 23/30. The real fixes are a custom, more distinctive wake phrase ("Hey G1", already planned) and optionally checking whose voice it is (not built), or push-to-talk in noisy places.
