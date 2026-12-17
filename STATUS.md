@@ -8,7 +8,7 @@
 | V03 | Wake word | Done on Mac: 9/10 hits, 0 false in 90 s, ~2% CPU; custom "Hey G1", noise and Pi pending |
 | V04 | STT comparison | Done on real voice (17 Dec): EN small.en 3.1 %, large 1.0 %; HI large 14.5 % (too heavy for Pi 4); Hinglish not solved offline (needs fair scoring); Pi numbers pending |
 | V05 | TTS comparison | Speed done; quality rating (blind clips on Desktop) pending |
-| V06 | Speak→STT→AI→TTS | Done on Mac: automated (EN 1.6 s, HI 3.0 s) and live English with real mic (median ~1.0 s + 0.9 s wait); Hindi live pending |
+| V06 | Speak→STT→AI→TTS | Done on Mac: automated (EN 1.6 s, HI 3.0 s) and live English with real mic (median ~1.0 s + 0.9 s wait); Hindi live done (heard ~85 %, 2-2.8 s, weak Hindi answers, sleep word unreliable) |
 | V07 | Offline assistant | Automated run done on Mac (EN 1.5 s, HI 2.9 s, 3.3 GB RAM, no outside connections); live run with Wi-Fi off and Pi pending |
 | V08 | VAD/noise/interruption | Simulation done; recorder uses Silero + startup fix; barge-in built (`--barge-in`, 0/28 self-interruptions, real interruption not yet tested); live test with real fan/TV pending |
 | V09 | ESP32 front end | Needs hardware |
