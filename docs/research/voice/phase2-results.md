@@ -201,3 +201,31 @@ Script `benchmarks/stt_bench.py --set real --runs 1`, raw `benchmarks/results/st
 - **Hinglish:** not solved offline. The "161 %" with `-l hi` is mostly a **script mismatch**: Whisper writes Devanagari ("लाइट आन कर दो") but the reference is Roman ("Light on kar do"), so the score is not meaningful; the meaning is often right. With `-l en` it garbles the Hindi words ("Light burn, please", "2 step up and then go and go"). The robot's name "G1" is heard as "जीवन" / "Jeevan". A fair Hinglish score needs a transliteration step in the scoring; until then use Hinglish results only as a rough hint.
 - **The recorder pre-roll bug (found while doing this):** my switch to Silero started the recording too late for about 12 % of sentences (Silero detects a median 120 ms after speech starts but more than 450 ms late for 7 of 59 sentences with soft starts), so the 450 ms pre-roll cut the first words ("Tell me a short joke" became "short joke"; first set: small.en 7.3 %, large-v3-turbo Hindi 18.2 %). Fix: 1 s pre-roll (cut starts on real recordings went from 5 of 60 to 1 of 60), and the half-second wait after the Record click was shortened. The flawed set and its results are kept as `audio_real_17dec_preroll450` (local only) and `stt_real_17dec_preroll450*.{json,csv}`.
 - **Pop-up recording:** `python scripts/record_testset.py --gui --redo` shows each sentence in a pop-up with Record / Redo previous / Stop.
+
+## Live Hindi test (demo 05 `--lang hi`, your real voice and mic, large-v3-turbo + Llama 3.2 3B + Piper Hindi, all offline, 17 Dec)
+5 turns, then "बंद कर दो" switched it off correctly (mic closed, model servers stopped).
+| You said (intended) | Heard | Reply | First sound |
+|---|---|---|---|
+| भारत की राजधानी क्या है? | बारत की राजदानी गया है | A condolence message (wrong: the question was not understood) | 2.6 s |
+| मुझे एक छोटी सी कहानी सुनाओ | मुझे एक चोटी सी कहानी सुनाओ | A short, odd, dark "story" | 2.8 s |
+| बत्ती जला दो | बत्ती जलादो (correct) | "Sure, I will switch on the light soon" (no real action) | 2.0 s |
+| (two more turns) | मोट के लिए कमाने हैं / सोच जो जो | Guessed meanings (business advice / "you seem distracted") | 2.5 s, 2.5 s |
+- **Speed:** 2.0-2.8 s from end of speech to first sound, plus the 0.9 s end-of-speech wait (about 3-3.7 s felt). Matches the automated V06 (3.0 s) and is about 2x the English experience.
+- **Hearing:** words are close but not exact (बारत, राजदानी, चोटी, क्या heard as गया), which is the 14.5 % WER seen in V04. One bad word in a short question is enough to lose the meaning. The last sleep attempt looks like "सो जाओ" heard as "सोच जो जो": **Hindi sleep word not reliable**; "बंद कर दो" (switch off) worked.
+- **AI brain (Tarun's part):** the 3B model is weak in Hindi: it answered a misheard question with a condolence, wrote a strange story, and said it would switch on a light it cannot control. Hindi needs a better model or a cloud model, and commands (बत्ती जला दो) must go to tool calling, not chat.
+- **Voice (Piper Hindi) played fine** and the stay-awake / switch-off flow worked in Hindi.
+- **Ideas to try next (not done):** a Whisper hint prompt with the common Hindi commands and questions (like the English prompt that fixed "eat one"), more variants for the Hindi sleep word, and cloud STT/LLM for Hindi once API keys exist.
+
+### Hindi hint prompt test (17 Dec): no real gain, not applied
+Tried the same trick that fixed the English "eat one" (a Whisper initial prompt) for Hindi: a Devanagari sentence naming the robot situation and commands that are **not** in the test set (पंखा चालू करो, दरवाज़ा खोलो, आगे चलो, सो जाओ, रुको, बंद कर दो), with large-v3-turbo `-l hi` on the 20 Hindi test sentences plus your 3 live questions.
+| Setting | 20-sentence WER | 3 live questions | Latency |
+|---|---|---|---|
+| baseline | 24.7 % | 47.8 % | 1.27 s |
+| prompt | 24.2 % | 47.8 % | 1.30 s |
+| beam search 5 only | 23.0 % | 47.8 % | 1.39 s |
+| beam search 8 only | 23.0 % | 47.8 % | 1.47 s |
+| prompt + beam 5 | 20.9 % | 47.8 % | 1.44 s |
+(These WERs are higher than the V04 table because this scoring is stricter about punctuation and joined words; compare the rows with each other, not with V04.)
+- The live mistakes (बारत, राजदानी, चोटी, गया) did not change in any setting, so they are sound-level errors the model makes on your voice, not a missing-vocabulary problem. Differences of 2-4 points on 20 sentences are within noise.
+- **Decision:** no prompt, no beam search for Hindi (keeps it about 0.1-0.2 s faster). The prompt idea works for English numbers but not here.
+- **What is left for Hindi:** a bigger or Hindi-tuned model (e.g. an IndicWhisper-style fine-tune), cloud STT (needs API keys), or letting the AI brain guess intent from near-sounds. The sleep word needs a looser match or a different command word (a short English "sleep" works).
