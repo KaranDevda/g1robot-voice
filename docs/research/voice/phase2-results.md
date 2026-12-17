@@ -164,3 +164,21 @@ Reading:
 - Small sample (12 interruptions per cell): treat percentages as rough.
 
 **Recommendation for the design (to confirm live):** use Silero (threshold about 0.5) instead of WebRTC for end-of-speech, ignore the first 150 ms, plan AEC (WebRTC audio processing or speexdsp) or half-duplex ("robot does not listen while speaking, except for the wake word") for barge-in, and use a close mic or push-to-talk for noisy rooms.
+
+## V01 / V02 redone (17 Dec, MacBook Air mic and speaker, speaker volume fixed at 70 %)
+Script `benchmarks/v01_v02_audio_check.py`, raw `benchmarks/results/v01_v02.json`. A first run at the Mac's 42 % volume (and a noisier room) was not usable (tone not heard, SNR below 0), so volume was fixed at 70 % and the room kept quiet.
+| Check | Result |
+|---|---|
+| V01 mic noise floor | **-41.4 dBFS** (was -40.2 before; -35.4 in the noisy first attempt), no clipping |
+| V02 1000 Hz tone through speaker, heard by mic | -18.9 dBFS, **22.5 dB above the noise floor**, peak at 1000 Hz (correct) |
+| V02 spoken sentence through speaker, heard by mic | -29.9 dBFS, **11.5 dB above the noise floor**, no clipping |
+Reading: mic and speaker both work. Quiet-room noise floor is about -41 dBFS. Result depends strongly on speaker volume and room noise (a 42 % volume gave negative SNR), which also matters for echo and barge-in (V08).
+
+## Live voice loop (demo 05 on the Mac, your real voice and mic, all offline models, English)
+About 20 turns, with the Silero recorder. Log numbers are "end of your speech to first sound" (the 0.9 s end-of-speech wait comes on top).
+- **Speed:** median about 1.0 s (range 0.5-1.7 s), so about 1.9 s felt including the wait. Matches the automated V06/V07 numbers.
+- **Wake word and recorder:** "Hey Jarvis" caught every time it was tried; no false starts from the recorder.
+- **Hearing:** most sentences were exact. One real error: "I **eat** one" was heard as "**8** one". Fix applied: a Whisper hint prompt ("spoken English to a robot, numbers as words") and beam size 5 (+0.04 s); the same sentence heard correctly afterwards. Heard audio is saved in `out/live/` (not committed, it is your voice) for replay.
+- **AI answers (Tarun's part):** correct for simple facts (capital of India, why the sky is blue, "I don't have real-time information" for the time). Wrong on arithmetic ("3 apples, eat one, buy five" -> "five apples"; "eat one and buy one" -> "four"). "Turn left then turn right" was treated as chat ("You are now facing the opposite direction"): commands must go to tool calling.
+- **Behaviour changes made after the first live run:** one "Hey Jarvis" now keeps it awake; "stop/sleep/goodbye" puts it to sleep; "turn off/shut down" closes the mic and quits; 10 s of silence puts it to sleep; non-speech like "[whoosh]" is ignored instead of answered. Mic icon: the Mac shows it whenever the program listens, including for the wake word; the only way to turn it fully off is to quit the program.
+- **Not done yet:** Wi-Fi-off proof, Hindi/Hinglish live, interrupting the robot while it talks (needs echo handling, see V08).
