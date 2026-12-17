@@ -15,7 +15,18 @@ LLAMA_MODEL = VOICE_ROOT / ".local/models/Llama-3.2-3B-Instruct-Q4_K_M.gguf"
 SR = 16000  # 16 kHz mono 16-bit: what Whisper, openWakeWord, WebRTC VAD and our voice server all want
 PORTS = {"whisper": 8767, "llama": 8090}
 # Hint for Whisper: spoken English to a robot, numbers as words (live test heard "I eat one" as "8 one"). Beam search 5 costs about 0.04 s.
-STT_PROMPT = "A person talks to a home robot in plain spoken English. Numbers and short words are written as words, for example: I eat one apple, move forward two steps."
+_PROMPT_INTRO = "A person talks to a home robot in plain spoken English."
+_PROMPT_EXAMPLE = "I eat one apple, move forward two steps."
+STT_PROMPT = f"{_PROMPT_INTRO} Numbers and short words are written as words, for example: {_PROMPT_EXAMPLE}"
+
+def is_prompt_echo(text):
+    """True when Whisper only repeated its own hint prompt (it does this on short, unclear audio: 17 Dec live test heard 'I eat one apple, move forward two steps.' twice
+    and the robot answered it). Only the prompt's two whole sentences count, so a real 'move forward two steps' still passes."""
+    import re
+    n = lambda t: " ".join(re.sub(r"[^\w\s]", " ", t.lower()).split())
+    rest = n(text)
+    for sent in (n(_PROMPT_EXAMPLE), n(_PROMPT_INTRO)): rest = rest.replace(sent, " ")
+    return bool(n(text)) and not rest.strip()
 
 def log(stage, t0): print(f"   [{stage}: {time.time()-t0:.2f}s]"); return time.time()
 
@@ -74,13 +85,14 @@ def play_interruptible(samples, rate, margin=1.5, n_frames=3, floor=400.0, vad="
     No real echo cancellation: the robot's own voice reaches the mic about 0.3 s late at roughly 10 % of the playback level (measured on the MacBook). A mic frame counts as the user only
     when it is `margin` (1.5 = +3.5 dB) above the echo expected from the playback of that moment, is clearly loud (floor) and Silero says speech for n_frames in a row.
     The delay and echo ratio are measured on the first replies (no barge-in for the first ~1.4 s of the very first reply) and refreshed after every uninterrupted reply.
+    `_ECHO['stop_ms']` = how long the interruption had been loud when playback was stopped (detector time only, not audio buffers).
     Limits (V08): the user must be clearly louder than the echo; a loud speaker next to the mic makes it fail."""
     from scipy.signal import resample_poly
     ref = np.asarray(samples, dtype=np.float64)
     if rate != SR: ref = resample_poly(ref, SR, rate)
     ref = np.clip(ref, -32768, 32767).astype(np.int16); fr = SR*30//1000; nfr = -(-len(ref)//fr)
     ref = np.concatenate([ref, np.zeros(nfr*fr-len(ref), np.int16)]).reshape(nfr, fr)
-    ref_rms = np.sqrt(np.mean(ref.astype(np.float64)**2, axis=1)); is_speech = make_vad(vad); mic_rms, hist, run = [], [], 0
+    ref_rms = np.sqrt(np.mean(ref.astype(np.float64)**2, axis=1)); is_speech = make_vad(vad); mic_rms, hist, run, loud_run = [], [], 0, 0
     with sd.Stream(samplerate=SR, channels=1, dtype="int16", blocksize=fr) as st:
         for i in range(nfr):
             st.write(ref[i].reshape(-1, 1)); mic = st.read(fr)[0][:, 0]; hist.append(mic); mic_rms.append(float(np.sqrt(np.mean(mic.astype(np.float64)**2))))
@@ -89,8 +101,9 @@ def play_interruptible(samples, rate, margin=1.5, n_frames=3, floor=400.0, vad="
                 if c: _ECHO["delay"], _ECHO["k"] = c
             if _ECHO["k"] is None or i < 8: continue
             d = _ECHO["delay"]; env = float(max(ref_rms[max(0, i-d-2):max(1, i-d+3)]))
-            run = run+1 if (mic_rms[-1] > margin*_ECHO["k"]*env + floor and is_speech(mic)) else 0
-            if run >= n_frames: st.abort(); return True, np.concatenate(hist[-15:])
+            loud = mic_rms[-1] > margin*_ECHO["k"]*env + floor
+            loud_run = loud_run+1 if loud else 0; run = run+1 if (loud and is_speech(mic)) else 0
+            if run >= n_frames: st.abort(); _ECHO["stop_ms"] = loud_run*30; return True, np.concatenate(hist[-15:])
     c = _calibrate_echo(mic_rms, ref_rms)          # uninterrupted reply: refresh (volume or device may have changed)
     if c: _ECHO["delay"], _ECHO["k"] = c
     return False, None
@@ -135,7 +148,8 @@ def ensure_llama():
 def stt(samples, lang="en"):
     r = requests.post(f"http://127.0.0.1:{PORTS['whisper']}/inference", files={"file": ("a.wav", wav_bytes(samples), "audio/wav")},
                       data={"response_format": "json", "language": lang, "temperature": "0.0"}, timeout=120)
-    r.raise_for_status(); return r.json().get("text", "").strip()
+    r.raise_for_status(); text = r.json().get("text", "").strip()
+    return "" if (lang == "en" and is_prompt_echo(text)) else text
 
 # ---- AI brain (any OpenAI-style chat API: AskG1, a cloud model, or local llama.cpp) ----
 SYSTEM = ("You are G1, a friendly helper robot. You hear people through a microphone and answer through a speaker. "
