@@ -14,6 +14,8 @@ WHISPER_MODELS = {"small.en": VOICE_ROOT / ".local/models/ggml-small.en-q5_1.bin
 LLAMA_MODEL = VOICE_ROOT / ".local/models/Llama-3.2-3B-Instruct-Q4_K_M.gguf"
 SR = 16000  # 16 kHz mono 16-bit: what Whisper, openWakeWord, WebRTC VAD and our voice server all want
 PORTS = {"whisper": 8767, "llama": 8090}
+# Hint for Whisper: spoken English to a robot, numbers as words (live test heard "I eat one" as "8 one"). Beam search 5 costs about 0.04 s.
+STT_PROMPT = "A person talks to a home robot in plain spoken English. Numbers and short words are written as words, for example: I eat one apple, move forward two steps."
 
 def log(stage, t0): print(f"   [{stage}: {time.time()-t0:.2f}s]"); return time.time()
 
@@ -74,7 +76,7 @@ def ensure_whisper(model="small.en", lang="en"):
     url = f"http://127.0.0.1:{PORTS['whisper']}/"
     if _up(url): return
     env = dict(os.environ, DYLD_LIBRARY_PATH=str(WHISPER_BIN))
-    subprocess.Popen([str(WHISPER_BIN/"whisper-server"), "-m", str(WHISPER_MODELS[model]), "--port", str(PORTS["whisper"]), "-l", lang, "-t", "4", "-nt"],
+    subprocess.Popen([str(WHISPER_BIN/"whisper-server"), "-m", str(WHISPER_MODELS[model]), "--port", str(PORTS["whisper"]), "-l", lang, "-t", "4", "-nt", "--prompt", STT_PROMPT, "-bs", "5"],
                      env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     for _ in range(60):
         if _up(url): return
