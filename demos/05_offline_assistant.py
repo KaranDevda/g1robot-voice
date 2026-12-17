@@ -9,7 +9,7 @@
    Heard audio is saved in out/live/ so a misheard sentence can be replayed. Turn Wi-Fi off to prove it is offline. Ctrl+C also quits."""
 import argparse, re, sys; sys.path.insert(0, str(__import__("pathlib").Path(__file__).parent.parent))
 from g1voice import *
-from g1voice import _up
+from g1voice import _up, _ECHO
 IDLE_S = 10
 SLEEP = ("stop", "sleep", "go to sleep", "goodbye", "good bye", "bye", "that's all", "thats all", "that is all", "never mind", "nevermind", "be quiet",
          "रुको", "रुक जाओ", "सो जाओ", "अलविदा", "बस करो", "बस इतना ही", "चुप हो जाओ")
@@ -59,7 +59,7 @@ if __name__ == "__main__":
                 snd, r = tts(reply, guess_lang(reply)); print(f"   [stopped talking -> first sound: {time.time()-t_end:.2f}s, all offline]")
                 if args.barge_in:
                     done, prefix = play_interruptible(snd, r)
-                    if done: print("   (interrupted: listening)")
+                    if done: print(f"   (interrupted: listening; stopped after {_ECHO.get('stop_ms', 0)} ms of your voice)")
                 else: play(snd, r)
                 time.sleep(0.3)
     except KeyboardInterrupt: print("\nStopped. Microphone closed.")
