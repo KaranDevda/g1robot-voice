@@ -240,3 +240,18 @@ Tried the same trick that fixed the English "eat one" (a Whisper initial prompt)
 - **Conclusion:** talk-over works on this Mac at normal speaking volume with the echo gate (no false triggers, 5/5 caught). It still needs a timing measurement, a quiet-voice limit test, and a re-test on the Pi's speaker and mic, where the echo path is different.
 
 - **Stop time is now printed** in demo 05 after each interruption ("stopped after N ms of your voice", detector time only, not audio buffers), so the next talk-over run gives the number.
+
+## Live run 3: talk-over, Wi-Fi off and noise (17 Dec, demo 05 `--barge-in --device MacBook`) , partly inconclusive
+**What happened first:** the first attempt heard nothing. The Mac's default input had switched to Bluetooth earbuds ("Boat Black"): mic level -62 dBFS, wake-word score 0.00. The MacBook mic reads -41 dBFS. Fix: demo 05 now has `--device MacBook` (picks mic and speaker by name, no change to Mac settings) and prints which mic and speaker it uses. **Check the mic name printed at start; Bluetooth earbuds can silently take over the input.**
+
+Second attempt (MacBook mic and speakers), two wake-ups, three questions:
+| Turn | Result |
+|---|---|
+| "Tell me a long story about robot." | Long reply, first sound 4.15 s, **cut off mid-sentence ("I spent many")** by the 120-token limit; no interruption recorded; 10 s silence then sleep |
+| "Tell me something about legal." | Short reply 1.06 s, **interrupted by you: playback stopped after 90 ms of your voice** (the detector minimum is 3 frames = 90 ms; audio buffers add some more, not measured) |
+| "Tell me something about lion." | Heard and answered in 1.6 s, then 10 s silence and sleep |
+- **Stop time:** 90 ms of detector time on the one interruption seen. Good, but a single sample.
+- **Quiet-voice limit: not tested** (no quiet attempt visible). **Fan/TV noise test: not visible in the log** (no noise-triggered answers, no wake-ups from noise, no questions asked over noise). **Wi-Fi-off proof: confirmed by Karan** (Wi-Fi was switched off for the run and back on afterwards; the log itself has no network marker, so this rests on his report). The whole chain (wake word, speech to text, local AI, voice, talk-over) answered 3 questions with no internet.
+- **Bug:** long answers are cut at the token limit in the middle of a sentence. Fix: trim to the last full sentence (or raise the limit and keep the answers short).
+- The long story did not get interrupted although it lasted about 25 s; if you tried to interrupt it and it did not stop, that is a miss we cannot see in the log (nothing is printed for a missed interruption).
+- **Fixed (17 Dec):** `ask()` in `g1voice.py` now trims a reply that was stopped by the 120-token limit back to its last complete sentence (`trim_to_sentence`, also handles the Hindi danda), so the robot no longer speaks half a sentence. Checked on 5 unit cases and 2 real long answers (story, rainbow): both now end on a full stop. Long answers are still slow to start (about 4 s) because the whole reply is generated before speaking.
