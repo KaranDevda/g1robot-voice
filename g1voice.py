@@ -14,6 +14,12 @@ WHISPER_MODELS = {"small.en": VOICE_ROOT / ".local/models/ggml-small.en-q5_1.bin
 LLAMA_MODEL = VOICE_ROOT / ".local/models/Llama-3.2-3B-Instruct-Q4_K_M.gguf"
 SR = 16000  # 16 kHz mono 16-bit: what Whisper, openWakeWord, WebRTC VAD and our voice server all want
 PORTS = {"whisper": 8767, "llama": 8090}
+PROFILE = os.environ.get("G1_PROFILE", "mac")     # "mac": big models (Maya voice, 3B brain, Metal GPU).  "pi": small CPU-only models for a Raspberry Pi 5 (6-8 GB): Piper voice, Llama 3.2 1B, Whisper small
+if PROFILE == "pi":
+    WHISPER_MODELS = {"small.en": ROOT/"models/pi/ggml-small.en-q5_1.bin", "base.en": ROOT/"models/pi/ggml-base.en-q5_1.bin", "small-multi": ROOT/"models/pi/ggml-small-q5_1.bin"}
+    LLAMA_MODEL = ROOT/"models/pi/Llama-3.2-1B-Instruct-Q4_K_M.gguf"
+    WHISPER_BIN = Path(os.environ.get("WHISPER_BIN", str(Path.home()/"whisper.cpp/build/bin")))   # where whisper.cpp was built on the Pi
+
 # Hint for Whisper: spoken English to a robot, numbers as words (live test heard "I eat one" as "8 one"). Beam search 5 costs about 0.04 s.
 _PROMPT_INTRO = "A person talks to a home robot in plain spoken English."
 _PROMPT_EXAMPLE = "I eat one apple, move forward two steps."
@@ -43,27 +49,37 @@ def make_vad(kind="silero", threshold=0.5, aggressiveness=2):
     from openwakeword.vad import VAD
     v = VAD(); return lambda f: v.predict(f, len(f)) > threshold
 
-def record_until_silence(max_s=12, silence_ms=900, start_timeout_s=8, vad="silero", threshold=0.5, warmup_frames=5, aggressiveness=2, prefix=None, preroll_ms=1000):
+_REC = {"max_db": -99.0, "early": None}   # loudest 30 ms block of the last recording attempt (to tell 'nobody spoke' from 'the mic gave nothing')
+def record_until_silence(max_s=12, silence_ms=900, start_timeout_s=8, vad="silero", threshold=0.5, warmup_frames=5, aggressiveness=2, prefix=None, preroll_ms=1000, early_ms=None, early_fn=None):
     """Records one spoken phrase: waits for speech, stops after silence_ms of quiet.
     vad="silero" (default, threshold 0.5) or "webrtc". warmup_frames: the first frames of a new stream are ignored, because WebRTC flags the first 3-4 frames of ANY
     input as speech (V08 finding) and would start a recording on silence.
-    prefix: audio already captured (after a barge-in) that the recording continues from."""
+    prefix: audio already captured (after a barge-in) that the recording continues from.
+    early_ms/early_fn: speculative speech-to-text. After early_ms of quiet (before the real end at silence_ms) early_fn(audio so far) starts in a background thread; if you keep quiet until silence_ms
+    the finished transcript is in _REC['early'] (a Future) and nothing is waited for; if you start talking again it is thrown away."""
     is_speech = make_vad(vad, threshold, aggressiveness); frame = SR*30//1000  # 30 ms frames
     out, heard, quiet, t0, n = ([prefix], True, 0, time.time(), 0) if prefix is not None else ([], False, 0, time.time(), 0)
     from collections import deque; pre = deque(maxlen=preroll_ms//30)  # pre-roll: Silero fires a median 120 ms after speech starts but 12 % of sentences >450 ms late (soft starts), so keep 1 s (a 450 ms pre-roll cut first words in the 17 Dec recording)
+    _REC["early"] = None; fut = None
+    if early_fn:
+        from concurrent.futures import ThreadPoolExecutor; pool = ThreadPoolExecutor(max_workers=1)
     with sd.InputStream(samplerate=SR, channels=1, dtype="int16", blocksize=frame) as s:
         while time.time()-t0 < max_s:
             data, _ = s.read(frame); chunk = data[:, 0]; n += 1
+            _REC["max_db"] = max(_REC["max_db"] if n > 1 else -99.0, level_db(chunk))
             speech = is_speech(chunk) and n > warmup_frames
             if speech:
                 if not heard: out.extend(pre)
-                heard, quiet = True, 0
-            elif heard: quiet += 30
+                heard, quiet, fut = True, 0, None
+            elif heard:
+                quiet += 30
+                if early_fn and fut is None and quiet >= early_ms and out: fut = pool.submit(early_fn, np.concatenate(out))
             if heard: out.append(chunk)
             else:
                 pre.append(chunk)
                 if time.time()-t0 > start_timeout_s: return None
             if heard and quiet >= silence_ms: break
+    _REC["early"] = fut
     return np.concatenate(out) if out else None
 
 def play(samples, rate):
@@ -80,7 +96,7 @@ def _calibrate_echo(mic, ref, min_frames=30):
     d = best[1]; rat = [m[j]/max(r[max(0, j-d-2):j-d+3]) for j in range(d+2, len(m)) if max(r[max(0, j-d-2):j-d+3]) > 500]
     return (d, float(np.percentile(rat, 90))) if len(rat) >= 10 else None
 
-def play_interruptible(samples, rate, margin=1.5, n_frames=3, floor=400.0, vad="silero", calib_frames=45):
+def play_interruptible(samples, rate, margin=1.25, n_frames=2, floor=250.0, vad="silero", calib_frames=25):
     """Plays the robot's voice and listens at the same time. If the user talks over it, playback stops and the mic audio of the interruption so far is returned: (interrupted, prefix).
     No real echo cancellation: the robot's own voice reaches the mic about 0.3 s late at roughly 10 % of the playback level (measured on the MacBook). A mic frame counts as the user only
     when it is `margin` (1.5 = +3.5 dB) above the echo expected from the playback of that moment, is clearly loud (floor) and Silero says speech for n_frames in a row.
@@ -128,7 +144,8 @@ def ensure_whisper(model="small.en", lang="en"):
     if _up(url): return
     env = dict(os.environ, DYLD_LIBRARY_PATH=str(WHISPER_BIN))
     extra = ["--prompt", STT_PROMPT, "-bs", "5"] if model.endswith(".en") or lang == "en" else []   # the English hint would bias Hindi/auto towards English
-    subprocess.Popen([str(WHISPER_BIN/"whisper-server"), "-m", str(WHISPER_MODELS[model]), "--port", str(PORTS["whisper"]), "-l", lang, "-t", "4", "-nt"] + extra,
+    subprocess.Popen([str(WHISPER_BIN/"whisper-server"), "-m", str(WHISPER_MODELS[model]), "--port", str(PORTS["whisper"]), "-l", lang, "-t", "4", "-nt", "-ac", "768"] + (["-ng"] if PROFILE == "pi" else []) + extra,   # -ac 768: only the first 15 s of audio window (utterances are <= 13 s): turbo 1.25 s -> 0.6 s, same words
+                     
                      env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     for _ in range(60):
         if _up(url): return
@@ -138,23 +155,31 @@ def ensure_whisper(model="small.en", lang="en"):
 def ensure_llama():
     url = f"http://127.0.0.1:{PORTS['llama']}/health"
     if _up(url): return
-    subprocess.Popen(["llama-server", "-m", str(LLAMA_MODEL), "--port", str(PORTS["llama"]), "-c", "2048", "-ngl", "99"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    subprocess.Popen(["llama-server", "-m", str(LLAMA_MODEL), "--port", str(PORTS["llama"])] + (["-c", "1024", "-ngl", "0", "-t", "4"] if PROFILE == "pi" else ["-c", "2048", "-ngl", "99"]), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     for _ in range(120):
         if _up(url): return
         time.sleep(0.5)
     raise RuntimeError("llama server did not start")
 
 # ---- speech to text ---------------------------------------------------------
-def stt(samples, lang="en"):
-    r = requests.post(f"http://127.0.0.1:{PORTS['whisper']}/inference", files={"file": ("a.wav", wav_bytes(samples), "audio/wav")},
-                      data={"response_format": "json", "language": lang, "temperature": "0.0"}, timeout=120)
+def stt(samples, lang="en", prompt=None):
+    d = {"response_format": "json", "language": lang, "temperature": "0.0"}
+    if prompt: d["prompt"] = prompt
+    r = requests.post(f"http://127.0.0.1:{PORTS['whisper']}/inference", files={"file": ("a.wav", wav_bytes(samples), "audio/wav")}, data=d, timeout=120)
     r.raise_for_status(); text = r.json().get("text", "").strip()
     return "" if (lang == "en" and is_prompt_echo(text)) else text
 
 # ---- AI brain (any OpenAI-style chat API: AskG1, a cloud model, or local llama.cpp) ----
 SYSTEM = ("You are G1, a friendly helper robot. You hear people through a microphone and answer through a speaker. "
-          "Reply in one or two short spoken sentences. No lists, no markdown, no emoji. Reply in the language the person used "
-          "(English, Hindi in Devanagari, or Hinglish).")
+          "Answer exactly what was asked. Normally reply in one or two short spoken sentences. If the person asks for a story, an explanation or a longer answer, "
+          "give it properly in about five to eight short sentences. You can tell stories and jokes. Never talk about your own limits unless asked. "
+          "No lists, no markdown, no emoji. If the person speaks English, reply in English. If the person speaks Hindi or Hinglish, reply in natural, simple spoken Hindi written in Devanagari script (even if they wrote in Roman letters), never in Roman letters.")
+
+def lang_hint(text):
+    """One line added to the system prompt for this turn, chosen from the script the person was transcribed in: Devanagari -> Hindi in Devanagari, otherwise English.
+    (The 3B model on its own answered English in Roman-letter Hinglish, which no voice can read properly.)"""
+    if any("ऀ" <= ch <= "ॿ" for ch in text): return " Reply now in simple spoken Hindi written in Devanagari script only. Do not use Roman letters."
+    return " Reply now in English only."
 
 def trim_to_sentence(text):
     """Cuts text that was stopped by the token limit back to its last complete sentence (. ! ? or the Hindi danda). Unchanged if it has no full sentence."""
@@ -168,21 +193,341 @@ def ask(history, text, mode="local"):
         url, headers = f"{base}/v1/chat/completions", {"authorization": f"Bearer {key}"}
     else:
         url, headers, model = f"http://127.0.0.1:{PORTS['llama']}/v1/chat/completions", {}, "local"
-    msgs = [{"role": "system", "content": SYSTEM}] + history[-8:] + [{"role": "user", "content": text}]
+    msgs = [{"role": "system", "content": SYSTEM + lang_hint(text)}] + history[-8:] + [{"role": "user", "content": text}]
     r = requests.post(url, headers=headers, json={"model": model, "messages": msgs, "max_tokens": 120, "temperature": 0.5}, timeout=60)
     r.raise_for_status(); ch = r.json()["choices"][0]; reply = ch["message"]["content"].strip()
     if ch.get("finish_reason") == "length": reply = trim_to_sentence(reply)   # hit the 120-token limit: do not speak a sentence cut in half
     history += [{"role": "user", "content": text}, {"role": "assistant", "content": reply}]
     return reply
 
-# ---- text to speech (Piper, offline) -----------------------------------------
-_voices = {}
+def ask_stream(history, text, mode="local", should_stop=lambda: False, min_words=3):
+    """Same as ask() but yields the answer one complete sentence at a time while the model is still writing, so the first sentence can be spoken after about 0.3 s
+    instead of after the whole answer. Very short pieces are joined to the next sentence (min_words) so the voice is not choppy. A sentence cut off by the token limit is dropped.
+    The history gets only what was yielded. Stop early with should_stop() or by closing the generator (closes the connection to the model)."""
+    import json as _json, re
+    if mode == "askg1":
+        base, key, model = os.environ["ASKG1_BASE_URL"].rstrip("/"), os.environ["ASKG1_API_KEY"], os.environ.get("ASKG1_MODEL", "g1-chat")
+        url, headers = f"{base}/v1/chat/completions", {"authorization": f"Bearer {key}"}
+    else:
+        url, headers, model = f"http://127.0.0.1:{PORTS['llama']}/v1/chat/completions", {}, "local"
+    msgs = [{"role": "system", "content": SYSTEM + lang_hint(text)}] + history[-8:] + [{"role": "user", "content": text}]
+    r = requests.post(url, headers=headers, json={"model": model, "messages": msgs, "max_tokens": 260, "temperature": 0.5, "stream": True}, timeout=60, stream=True)
+    r.raise_for_status(); buf, said, finish = "", [], None
+    end = re.compile(r"[.!?।](?=\s)")
+    first_end = re.compile(r"[.!?।,;:](?=\s)")      # the FIRST piece may end at a comma too (>= 4 words): the voice can start ~0.3 s earlier
+    def pop():
+        nonlocal buf
+        while True:
+            m = (first_end if not said else end).search(buf)
+            if not m: return None
+            sent, rest = buf[:m.end()].strip(), buf[m.end():]
+            if not said and len(sent.split()) < 4 and end.search(buf[m.end():]) is None: return None
+            if not said and len(sent.split()) < 4:
+                m = first_end.search(buf, m.end())
+                if not m: return None
+                sent, rest = buf[:m.end()].strip(), buf[m.end():]
+            if said and len(sent.split()) < min_words:   # too short on its own: look for the next sentence end and join
+                m2 = end.search(buf, m.end())
+                if not m2: return None
+                sent, rest = buf[:m2.end()].strip(), buf[m2.end():]
+            buf = rest; return sent
+    try:
+        for line in r.iter_lines():
+            if should_stop(): return
+            if not line.startswith(b"data:") or line.strip() == b"data: [DONE]": continue
+            ch = _json.loads(line[5:])["choices"][0]; buf += ch.get("delta", {}).get("content") or ""
+            finish = ch.get("finish_reason") or finish
+            while (sent := pop()) is not None:
+                said.append(sent); yield sent
+                if should_stop(): return
+        tail = buf.strip()
+        if tail and finish == "stop" and not should_stop(): said.append(tail); yield tail      # only when the model finished by itself: a piece cut off by the token limit or a closed connection is never spoken
+    finally:
+        r.close()
+        if said: history += [{"role": "user", "content": text}, {"role": "assistant", "content": " ".join(said)}]
+
+def _duplex_stream():
+    """One stream that plays at 24 kHz and records at the same time, with SMALL device buffers (20 ms): the default buffers made the echo arrive ~300 ms late, with these it is ~125 ms,
+    which is how soon the robot can tell its own echo from the user after it goes quiet."""
+    try: return sd.Stream(samplerate=24000, channels=1, dtype="int16", blocksize=240, latency=0.02, extra_settings=sd.CoreAudioSettings(change_device_parameters=True, fail_if_conversion_required=False))
+    except Exception: return sd.Stream(samplerate=24000, channels=1, dtype="int16", blocksize=240, latency="low")
+
+def calibrate_delay(repeats=3, level=0.3):
+    """Measures how long the robot's own sound takes to reach the microphone (speaker -> air -> mic, plus audio buffers) with short noise bursts, and the echo ratio at the current volume.
+    Takes ~1.5 s, do not talk. Stores _ECHO['delay'] (30 ms blocks), _ECHO['delay_ms'], _ECHO['k']. Call once when the demo starts (and again if the volume or device changes)."""
+    B = 240; rng = np.random.default_rng(1); burst = (rng.standard_normal(2400)*level*12000).clip(-32768, 32767).astype(np.int16)
+    lags, ratios, noises = [], [], []
+    with _duplex_stream() as st:
+        for _ in range(repeats):
+            play_sig = np.concatenate([np.zeros(B*12, np.int16), burst, np.zeros(B*40-len(burst), np.int16)]); rec = []
+            for j in range(0, len(play_sig), B): st.write(play_sig[j:j+B].reshape(-1, 1)); rec.append(st.read(B)[0][:, 0])
+            rec = np.concatenate(rec).astype(np.float64); noises.append(float(np.sqrt(np.mean(rec[B*2:B*10]**2))))      # room noise from the silence before the burst
+            c = np.correlate(rec - rec.mean(), burst.astype(np.float64), mode="valid"); lag = int(np.argmax(np.abs(c))) - B*12
+            if lag > 0 and np.abs(c).max() > 8*np.abs(c).std(): lags.append(lag); seg = rec[B*12+lag:B*12+lag+len(burst)]; ratios.append(float(np.sqrt(np.mean(seg**2))/np.sqrt(np.mean(burst.astype(np.float64)**2))))
+            time.sleep(0.2)
+    if not lags: return None
+    _ECHO["noise"] = float(np.median(noises))
+    ms = 1000*float(np.median(lags))/24000; _ECHO.update(delay=max(1, round(ms/30)), delay_ms=round(ms), k=max(0.02, float(np.median(ratios)))); return _ECHO["delay_ms"]
+
+BARGE = {"margin": 1.25, "floor": 100.0, "n_cand": 2, "confirm": 2, "noise_mult": 3.0, "min_voice": 200.0, "strong": 99.0, "window": 5, "tail": 3, "gap_every": 18}
+# gap_every: at least every 26 blocks (0.8 s) the robot makes a short listening pause at the next quiet point between words (a normal-sounding pause), so a person talking over it is heard even when they are quieter than its echo.
+# margin/floor/n_cand: a block is a CANDIDATE for "the user is talking" when the mic is `margin` x above the echo expected from what is playing now (+ floor, int16 units, 100 = -50 dBFS), n_cand blocks in a row.
+# window / confirm / noise_mult / min_voice: after the robot is silent and its echo delay has passed, `confirm` blocks within `window` blocks must be speech (Silero) above max(min_voice, noise_mult x room noise).
+# strong: a candidate that is this many times above the expected echo for 3 blocks stops the robot at once, without waiting for the silent window (loud interruptions).
+
+def tts_stream(text, lang="en"):
+    """Yields the voice of `text` as int16 chunks at 24 kHz, as they are made: Maya 2 streams 240 ms chunks (first sound ~0.35 s on the M4). Other voices yield the whole sentence at once."""
+    from scipy.signal import resample_poly
+    if PROFILE != "pi" and not os.environ.get("G1_TTS") and _up(f"http://127.0.0.1:{MAYA_PORT}/health"):
+        got = False
+        try:
+            r = requests.post(f"http://127.0.0.1:{MAYA_PORT}/v1/audio/speech", json={"input": text, "voice": MAYA_VOICE[lang], "language": lang, "response_format": "pcm", "normalize": True}, stream=True, timeout=60)
+            r.raise_for_status(); rest = b""
+            try:
+                for c in r.iter_content(chunk_size=None):
+                    rest += c; n = len(rest)//2*2
+                    if n: got = True; yield np.frombuffer(rest[:n], dtype=np.int16); rest = rest[n:]
+            finally: r.close()          # an interrupted reply must free the (one-at-a-time) Maya server at once
+            return
+        except Exception as e:
+            print(f"   (Maya stream failed: {e})")
+            if got: return
+    a, r = tts(text, lang)
+    if r != 24000: a = np.clip(resample_poly(a.astype(np.float64), 24000, r), -32768, 32767).astype(np.int16)
+    for i in range(0, len(a), 5760): yield a[i:i+5760]
+
+_INJECT = None   # test hook: f(block_index) -> 720 int16 samples (24 kHz) mixed into the microphone, to simulate a person talking; None in normal use
+
+def _speak_duck(sentences, t_start, stop, listen):
+    """Plays the answer as one continuous stream while it is still being made, and (listen=True) watches the microphone for the user talking over it.
+    Barge-in WITHOUT guessing the echo: when the mic is clearly louder than the robot's own echo would be (a candidate), the robot goes quiet at once ('ducks', 30 ms fade).
+    Once its own sound has left the room (the echo delay + 3 blocks) the mic hears only the room: if Silero hears speech then, it is the user and the robot stays quiet for good;
+    if not (it was only its own echo), the voice fades back in where it left off. The silent gaps between sentences work as the same listening window.
+    Returns (interrupted, prefix, first_sound_s, spoken_text); `prefix` = the last second of mic audio (16 kHz) so the first words ('wait') are not lost."""
+    import queue, threading
+    from collections import deque
+    from scipy.signal import resample_poly
+    B, GAP = 720, 24000*3//10                                  # 30 ms blocks at 24 kHz; 0.3 s silence after each sentence
+    q, spoken, err = queue.Queue(maxsize=80), [], []
+    def work():
+        try:
+            for sent in sentences:
+                if stop.is_set(): break
+                q.put(("sent", sent))
+                for ch in tts_stream(sent, guess_lang(sent)):
+                    if stop.is_set(): break
+                    q.put(("pcm", ch))
+                q.put(("pcm", np.zeros(GAP, np.int16)))
+        except Exception as ex: err.append(ex)
+        finally: q.put(("end", None))
+    th = threading.Thread(target=work, daemon=True); th.start()
+    rms = lambda x: float(np.sqrt(np.mean(np.asarray(x, dtype=np.float64)**2)))
+    buf, ended, first, interrupted, prefix = np.zeros(0, np.int16), False, None, False, None
+    play_r, mic_r, sp_flags, hist = [], [], [], deque(maxlen=34)
+    is_speech = make_vad("silero", 0.5) if listen else None
+    since_gap, speech_ref, scheduled, fast = 0, 1.0, False, 0
+    ratios = deque(maxlen=300); stalls, stall_now = [0, 0], 0       # [longest stall in blocks, number of stalls]
+    first_i = None; cfg = dict(BARGE); cfg["margin"] = _ECHO.get("margin", cfg["margin"]); strong = 0; noise = float(_ECHO.get("noise", 120.0)); cand, cand_first, ducking, duck_blocks, sil_run, fade_in, cooldown, i = 0, None, False, 0, 0, False, 0, 0
+    _ECHO.pop("duck_t", None)
+    delay, k = _ECHO.get("delay") or 3, _ECHO.get("k") or 0.06     # until it is measured: ~90 ms delay, echo about 6 % of the playback level; a wrong guess only costs a short dip
+    ramp = np.linspace(1.0, 0.0, B)
+    try:
+        with _duplex_stream() as st:
+            while True:
+                while True:                                                     # take whatever the voice thread has made
+                    try: kind, v = q.get_nowait()
+                    except queue.Empty: break
+                    if kind == "sent": spoken.append(v)
+                    elif kind == "pcm": buf = np.concatenate([buf, v])
+                    else: ended = True
+                if stop.is_set(): break
+                if ended and len(buf) == 0: break                               # everything has been played: the reply is over (its last echo must not look like an interruption)
+                since_gap += 1
+                if play_r and play_r[-1] > 300 and not ducking: speech_ref = 0.97*speech_ref + 0.03*play_r[-1]
+                if listen and not ducking and first_i is not None and not ended and since_gap >= cfg["gap_every"] and len(buf) >= B and not fade_in:
+                    if rms(buf[:B]) < speech_ref*(0.15 if since_gap < 2*cfg["gap_every"] else 0.4):     # a quiet moment between words: pause here and listen
+                        ducking, scheduled, duck_blocks = True, True, 0
+                if ducking:                                                     # robot quiet: nothing is consumed, the voice waits where it was
+                    out = np.zeros(B, np.int16)
+                else:
+                    if len(buf) < B and first_i is not None and not ended:      # the voice is not ready yet: a stall (the listener hears a gap)
+                        stall_now += 1; stalls[0] = max(stalls[0], stall_now)
+                        if stall_now == 1: stalls[1] += 1
+                    else: stall_now = 0
+                    out = buf[:B]; buf = buf[B:]
+                    if len(out) < B: out = np.concatenate([out, np.zeros(B-len(out), np.int16)])
+                if first_i is None and np.abs(out).max() > 200: first_i = i
+                if first is None and t_start is not None and np.abs(out).max() > 200: first = time.time() - t_start
+                if listen and ducking is False and cand >= cfg["n_cand"] and not fade_in:   # decided last block: fade this block out
+                    out = (out*ramp).astype(np.int16); ducking, duck_blocks, scheduled = True, 0, False; _ECHO.setdefault("duck_t", time.time())
+                elif fade_in: out = (out*ramp[::-1]).astype(np.int16); fade_in = False
+                mic24 = np.empty(B, np.int16)
+                for j in range(0, B, 240): st.write(out[j:j+240].reshape(-1, 1)); mic24[j:j+240] = st.read(240)[0][:, 0]
+                i += 1
+                if _INJECT is not None:
+                    inj = _INJECT(i)
+                    if inj is not None: mic24 = np.clip(mic24.astype(np.int32) + inj, -32768, 32767).astype(np.int16)
+                mic = np.clip(resample_poly(mic24.astype(np.float64), 2, 3), -32768, 32767).astype(np.int16); hist.append(mic)    # 16 kHz for the detector
+                pr, mr = rms(out), rms(mic); play_r.append(pr); mic_r.append(mr)
+                sil_run = sil_run + 1 if pr < 1.0 else 0
+                if not listen: continue
+                sp = bool(is_speech(mic)); sp_flags.append(sp)
+                d = delay; thr = max(cfg["min_voice"], cfg["noise_mult"]*noise)
+                armed = first_i is not None and i - first_i >= 3       # listen for interruptions only once the robot is actually speaking
+                if armed and sil_run >= d + cfg["tail"]:                                            # the robot has been silent longer than its echo takes (+ room tail): the mic hears the room and the user only
+                    n_eval = min(sil_run - d - cfg["tail"] + 1, cfg["window"]); hits = sum(1 for a_, b_ in zip(sp_flags[-n_eval:], mic_r[-n_eval:]) if a_ and b_ > thr)
+                    if hits >= cfg["confirm"]:
+                        _ECHO["dbg"] = dict(i=i, mic=[round(x) for x in mic_r[-10:]], sp=sp_flags[-10:], noise=round(noise), sil_run=sil_run, ducking=ducking, thr=round(thr), d=d)
+                        interrupted, prefix = True, np.concatenate(list(hist)); _ECHO["stop_ms"] = 30*(i - cand_first) if cand_first is not None else 0; break
+                    if sil_run >= d + cfg["tail"] + 3 and not sp_flags[-1]: noise = 0.95*noise + 0.05*mr   # learn the room noise while nobody talks
+                    if ducking and duck_blocks >= d + cfg["tail"] + cfg["window"]:        # nobody there: it was only the robot's own echo, carry on
+                        if not scheduled: cfg["margin"] = min(2.0, cfg["margin"]*1.05); _ECHO["n_false_ducks"] = _ECHO.get("n_false_ducks", 0) + 1; _ECHO["margin"] = cfg["margin"]
+                        ducking, fade_in, cand, cand_first, cooldown, scheduled, since_gap = False, True, 0, None, (0 if scheduled else 12), False, 0
+                if ducking: duck_blocks += 1; continue
+                if cooldown: cooldown -= 1; cand = 0; continue
+                if armed and sil_run == 0:
+                    env = max(play_r[max(0, i-delay-3):max(1, i-delay+2)])
+                    if env > 500 and cand == 0: ratios.append(mr/env)             # how loud this speaker's echo really is for THIS reply (speech echoes more than the noise burst)
+                    rr = list(ratios)[:-8]; k_run = float(np.percentile(rr, 95)) if len(rr) >= 40 else None      # the newest 8 are left out: they may already contain the person's first words
+                    ke = max(k_run, 0.005) if k_run is not None else max(2*k, 0.15)    # until learned (~1.2 s): assume a louder echo, and no instant 'strong' stop
+                    if k_run is not None and ke*env*1.5 < thr:                   # CLEAN MIC (earbuds, mic array, quiet speaker): its own echo is far below a voice, so no listening pause is needed
+                        fast = fast + 1 if (sp and mr > thr) else 0
+                        if fast >= 2:
+                            _ECHO["dbg"] = dict(fast=True, i=i, mic=[round(x) for x in mic_r[-6:]], thr=round(thr), ke=round(ke, 3), env=round(env)); interrupted, prefix = True, np.concatenate(list(hist)); _ECHO["stop_ms"] = 60; _ECHO.setdefault("duck_t", time.time()); break
+                    else: fast = 0
+                    if mr > cfg["margin"]*ke*env + cfg["floor"]:                # level only: the silent window below does the exact speech check, so a wrong guess just costs a short dip
+                        cand += 1; cand_first = i if cand == 1 else cand_first
+                        strong = strong + 1 if (sp and k_run is not None and mr > cfg["strong"]*ke*env + 2*cfg["floor"]) else 0
+                        if strong >= 3:
+                            _ECHO["dbg"] = dict(strong=True, i=i, mic=[round(x) for x in mic_r[-6:]], play=[round(x) for x in play_r[-6:]], k=round(k, 3)); interrupted, prefix = True, np.concatenate(list(hist)); _ECHO["stop_ms"] = 30*(i - cand_first); break
+                    else: cand, cand_first, strong = 0, None, 0
+                else: cand = 0
+    finally:
+        stop.set()
+        while th.is_alive():
+            try: q.get(timeout=0.2)
+            except queue.Empty: pass
+    _ECHO["stalls"] = (stalls[1], stalls[0]*30)
+    if listen and not interrupted and len(mic_r) > 40:                          # uninterrupted reply: refresh the echo ratio (volume may have changed)
+        r_ = [mic_r[j]/max(play_r[max(0, j-delay-2):j-delay+3]) for j in range(delay+2, len(mic_r)) if max(play_r[max(0, j-delay-2):j-delay+3]) > 500 and not (j < len(mic_r) and False)]
+        if len(r_) >= 10: _ECHO["k"] = float(np.percentile(r_, 90))
+    if err and not spoken: raise err[0]
+    return interrupted, prefix, first, " ".join(spoken)
+
+def speak_stream(sentences, barge_in=False, t_start=None, stop=None):
+    """Speaks sentences as they arrive (voice streams while it is made; the next sentence is prepared while the last one plays).
+    barge_in=True also listens and stops everything if you talk over it. Pass the same threading.Event as `stop` here and as should_stop=stop.is_set to ask_stream so an interruption also stops the model.
+    Returns (interrupted, prefix, first_sound_seconds, spoken_text)."""
+    import threading
+    return _speak_duck(sentences, t_start, stop or threading.Event(), barge_in)
+
+# ---- wake phrase "Hey G1" (listens for speech, transcribes the short phrase, accepts only "Hey G1") -------
+import re as _re
+_WAKE_LATIN = _re.compile(r"\b(g|gee|ji|jee|j|gi|ge)[\s,.\-]*(1|one|won|wan|van|wun)\b")   # "hey" is optional: the name alone is rare enough in speech ("hey G1", "G1", "gee one", "Jiwon" as Whisper hears it)
+_WAKE_DEVA = _re.compile(r"(हे|है|हाय|हेय)[\s,.\-]*(जी|जि|ज़ी|गी)[\s,.\-]*(वन|1|एक|वान)|हे[\s,.\-]*जीवन")
+def is_wake_phrase(text):
+    """True only for 'Hey G1' and its common mis-hearings ('hey gee one', 'hey g one', 'हे जी वन'). 'Hey Jarvis' and other words do not wake it."""
+    t = text.lower().strip()
+    t = _re.sub(r"[^\w\sऀ-ॿ]", " ", t)
+    return bool(_WAKE_LATIN.search(t) or _WAKE_DEVA.search(t) or _re.search(r"\bg1\b|\bg 1\b|\bji ?won\b|\bjee ?van\b|\bjeewan\b", t))
+
+def wait_for_wake_phrase(lang="en", max_phrase_s=2.5, log=None):
+    """Blocks until someone says 'Hey G1'. The microphone is open only inside this function. Speech segments (Silero) shorter than max_phrase_s are transcribed by the local
+    whisper server and checked with is_wake_phrase(); everything else is ignored. Returns the transcript that woke it."""
+    is_speech = make_vad("silero", 0.5); frame = SR*30//1000; seg, quiet, n = [], 0, 0
+    from collections import deque; pre = deque(maxlen=10)
+    with sd.InputStream(samplerate=SR, channels=1, dtype="int16", blocksize=frame) as s:
+        while True:
+            d, _ = s.read(frame); x = d[:, 0]; n += 1; sp = is_speech(x) and n > 5
+            if sp:
+                if not seg: seg = list(pre)
+                seg.append(x); quiet = 0
+            elif seg:
+                seg.append(x); quiet += 1
+                if quiet >= 12:                                   # 360 ms of quiet: the phrase is over
+                    audio = np.concatenate(seg); seg, quiet = [], 0
+                    if 0.25 < len(audio)/SR < max_phrase_s:
+                        text = stt(audio, "en", prompt="Hey G1.")      # always English for the wake phrase: language auto-detect heard 'Hey G1' as Spanish
+                        if log: log(text)
+                        if is_wake_phrase(text): return text
+            else: pre.append(x)
+            if seg and len(seg)*0.03 > max_phrase_s + 1: seg, quiet = [], 0   # a long talk is not a wake phrase
+
+# ---- text to speech (Kokoro, offline; Piper kept as fallback) -------------------
+KOKORO_DIR = Path.home()/"Downloads"/"voiceai"/".local"/"models"
+VOICE = {"en": "af_heart", "hi": "hf_alpha"}   # Kokoro voices. Other Hindi: hf_beta, hm_omega, hm_psi (male). Other English: af_bella, af_nicole, am_adam, bf_emma
+USE_KOKORO = PROFILE != "pi"      # on the Pi the voice is Piper (small, fast on CPU)
+_voices, _kokoro = {}, []
+MAYA_PORT = 8780
+MAYA_BIN = Path(__file__).resolve().parent/".maya-venv"/"bin"/"maya-server"
+MAYA_VOICE = {"hi": os.environ.get("MAYA_VOICE_HI", "Ahana"), "en": os.environ.get("MAYA_VOICE_EN", "Vaidehi")}   # `maya --list-voices` shows all 21
+def ensure_maya():
+    """Starts the local Maya 2 voice server (open source, Apache 2.0, Hindi + English, runs on this Mac) if it is installed and not running yet. Returns True when it is ready."""
+    url = f"http://127.0.0.1:{MAYA_PORT}/health"
+    if PROFILE == "pi": return False
+    if _up(url): return True
+    if not MAYA_BIN.exists(): return False
+    subprocess.Popen([str(MAYA_BIN), "--port", str(MAYA_PORT), "--bits", "8"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    for _ in range(240):
+        if _up(url): return True
+        time.sleep(0.5)
+    return False
+
+def _tts_maya(text, lang):
+    """Maya 2 on this Mac (MLX, 8-bit): first audio ~0.15 s, faster than real time. Returns (int16, rate) or None if the server is not available."""
+    if PROFILE == "pi" or not _up(f"http://127.0.0.1:{MAYA_PORT}/health"): return None
+    try:
+        r = requests.post(f"http://127.0.0.1:{MAYA_PORT}/v1/audio/speech", json={"input": text, "voice": MAYA_VOICE[lang], "language": lang, "response_format": "wav", "normalize": True}, timeout=30)
+        r.raise_for_status()
+        with wave.open(io.BytesIO(r.content)) as f: return np.frombuffer(f.readframes(f.getnframes()), dtype=np.int16), f.getframerate()
+    except Exception as e: print(f"   (Maya voice failed, using Kokoro: {e})"); return None
+
+def _tts_cloud(text, lang):
+    """Optional human-grade cloud voices, chosen by the environment: G1_TTS=elevenlabs (needs ELEVENLABS_API_KEY, optional ELEVENLABS_VOICE_ID) or G1_TTS=sarvam
+    (needs SARVAM_API_KEY, optional SARVAM_SPEAKER). Needs internet. Returns (int16, rate) or None if not configured / the call fails (then the offline Kokoro voice is used)."""
+    kind = os.environ.get("G1_TTS", "").lower()
+    try:
+        if kind == "elevenlabs" and os.environ.get("ELEVENLABS_API_KEY"):
+            vid = os.environ.get("ELEVENLABS_VOICE_ID", "21m00Tcm4TlvDq8ikWAM")      # any multilingual voice from the ElevenLabs library speaks Hindi too
+            r = requests.post(f"https://api.elevenlabs.io/v1/text-to-speech/{vid}?output_format=pcm_16000", headers={"xi-api-key": os.environ["ELEVENLABS_API_KEY"]},
+                              json={"text": text, "model_id": os.environ.get("ELEVENLABS_MODEL", "eleven_multilingual_v2"), "voice_settings": {"stability": 0.45, "similarity_boost": 0.8, "style": 0.3}}, timeout=20)
+            r.raise_for_status(); return np.frombuffer(r.content, dtype=np.int16), 16000
+        if kind == "sarvam" and os.environ.get("SARVAM_API_KEY"):
+            import base64
+            r = requests.post("https://api.sarvam.ai/text-to-speech", headers={"api-subscription-key": os.environ["SARVAM_API_KEY"]},
+                              json={"text": text, "target_language_code": "hi-IN" if lang == "hi" else "en-IN", "speaker": os.environ.get("SARVAM_SPEAKER", "anushka"),
+                                    "model": os.environ.get("SARVAM_MODEL", "bulbul:v2"), "speech_sample_rate": 16000}, timeout=20)
+            r.raise_for_status(); w = base64.b64decode(r.json()["audios"][0])
+            with wave.open(io.BytesIO(w)) as f: return np.frombuffer(f.readframes(f.getnframes()), dtype=np.int16), f.getframerate()
+    except Exception as e: print(f"   (cloud voice failed, using the offline voice: {e})")
+    return None
+
 def tts(text, lang="en"):
+    """Returns (int16 samples, sample rate). Kokoro-82M (24 kHz) is far more natural than Piper; Hindi must be written in Devanagari for it."""
+    c = _tts_maya(text, lang) or _tts_cloud(text, lang)
+    if c is not None: return c
+    if USE_KOKORO and (KOKORO_DIR/"kokoro-v1.0.onnx").exists():
+        try:
+            if not _kokoro:
+                from kokoro_onnx import Kokoro; _kokoro.append(Kokoro(str(KOKORO_DIR/"kokoro-v1.0.onnx"), str(KOKORO_DIR/"voices-v1.0.bin")))
+            a, r = _kokoro[0].create(text, voice=VOICE[lang], speed=1.0, lang="hi" if lang == "hi" else "en-us")
+            return np.clip(a*32767, -32768, 32767).astype(np.int16), r
+        except ImportError: pass
     from piper import PiperVoice
     name = "en_US-lessac-medium" if lang == "en" else "hi_IN-pratham-medium"
     if name not in _voices: _voices[name] = PiperVoice.load(str(MODELS/f"{name}.onnx"))
     v = _voices[name]; chunks = list(v.synthesize(text))
     return np.concatenate([np.frombuffer(c.audio_int16_bytes, dtype=np.int16) for c in chunks]), chunks[0].sample_rate
+
+def warm_up():
+    """Runs one tiny request through every model so the first real answer is not slow (models are loaded lazily and parts can be swapped out)."""
+    try: stt(np.zeros(SR, np.int16), "en")
+    except Exception: pass
+    try: list(ask_stream([], "Hi", "local"))
+    except Exception: pass
+    for t_, l_ in (("Hello.", "en"), ("नमस्ते।", "hi")):
+        try: list(tts_stream(t_, l_))
+        except Exception: pass
 
 def guess_lang(text):
     return "hi" if any("ऀ" <= ch <= "ॿ" for ch in text) else "en"

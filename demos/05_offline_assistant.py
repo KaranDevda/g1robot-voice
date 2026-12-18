@@ -1,22 +1,31 @@
 """Demo 5: fully offline assistant, no internet at all: wake word -> Whisper (local) -> Llama (local) -> Piper (local).
-   Say 'Hey Jarvis' ONCE, then keep talking: it stays awake and listens after every answer.
-     - 'stop', 'sleep', 'goodbye', 'that's all'  -> goes back to sleep (waits for 'Hey Jarvis' again)       Hindi: 'रुको', 'सो जाओ', 'अलविदा'
+   Say 'Hey G1' ONCE, then keep talking: it stays awake and listens after every answer.
+     - 'stop', 'sleep', 'goodbye', 'that's all'  -> goes back to sleep (waits for 'Hey G1' again)       Hindi: 'रुको', 'सो जाओ', 'अलविदा'
      - 'turn off', 'shut down', 'power off'      -> switches itself off completely: mic closed, program ends   Hindi: 'बंद कर दो', 'शट डाउन'
      - 10 s of silence                           -> goes back to sleep by itself
    Options:  --lang en (default, fast)  |  hi (Hindi)  |  auto (Hindi, English or Hinglish: Whisper picks, slower, Hinglish is the weakest case)
-             --barge-in   you can talk over the robot and it stops (echo-gated, no real echo cancellation: speak clearly louder than the robot; see V08 notes)
+             --barge-in   you can talk over the robot and it stops (echo-gated: stops when your voice is louder than the robot's own echo, checked every 30 ms)
    The microphone (orange icon in the Mac menu bar) is open while it waits for the wake word and while it listens; it is closed while the robot thinks, and open (with --barge-in) while it talks.
    Heard audio is saved in out/live/ so a misheard sentence can be replayed. Turn Wi-Fi off to prove it is offline. Ctrl+C also quits."""
-import argparse, re, sys; sys.path.insert(0, str(__import__("pathlib").Path(__file__).parent.parent))
+import os, sys
+if "--profile" in sys.argv and sys.argv[sys.argv.index("--profile")+1:][:1] == ["pi"]: os.environ["G1_PROFILE"] = "pi"   # must be set before g1voice is imported
+import argparse, re, sys, threading; sys.path.insert(0, str(__import__("pathlib").Path(__file__).parent.parent))
 from g1voice import *
-from g1voice import _up, _ECHO
+from g1voice import _up, _ECHO, wait_for_wake_phrase, calibrate_delay, _REC, warm_up, level_db, ensure_maya, MAYA_PORT
 IDLE_S = 10
 SLEEP = ("stop", "sleep", "go to sleep", "goodbye", "good bye", "bye", "that's all", "thats all", "that is all", "never mind", "nevermind", "be quiet",
          "रुको", "रुक जाओ", "सो जाओ", "अलविदा", "बस करो", "बस इतना ही", "चुप हो जाओ")
 OFF = ("turn off", "switch off", "shut down", "shutdown", "power off", "exit", "बंद कर दो", "बंद हो जाओ", "शट डाउन", "स्विच ऑफ")
 SAY = {"en": {"yes": "Yes?", "sleep": "Okay, going to sleep.", "idle": "Going to sleep.", "off": "Switching off. Goodbye."},
        "hi": {"yes": "जी?", "sleep": "ठीक है, मैं सोने जा रहा हूँ।", "idle": "मैं सोने जा रहा हूँ।", "off": "बंद कर रहा हूँ। अलविदा।"}}
-MODES = {"en": ("small.en", "en"), "hi": ("large-v3-turbo", "hi"), "auto": ("large-v3-turbo", "auto")}
+MODES = {"en": ("small.en", "en"), "hi": ("small-multi", "hi"), "auto": ("small-multi", "auto")} if os.environ.get("G1_PROFILE") == "pi" else {"en": ("large-v3-turbo", "en"), "en-fast": ("small.en", "en"), "hi": ("large-v3-turbo", "hi"), "auto": ("large-v3-turbo", "auto")}
+def timed(gen, t0):
+    """Prints when the model's first sentence arrived (for finding where the delay is)."""
+    first = True
+    for s in gen:
+        if first: print(f"   [model first sentence at {time.time()-t0:.2f}s after you stopped]"); first = False
+        yield s
+
 def words(t): return re.sub(r"[^\w\s'\u0900-\u0963\u0966-\u097f]", " ", t.lower()).split()   # keeps Devanagari vowel marks, drops the danda
 def intent(text):
     """'off' / 'sleep' / 'noise' (nothing real was said, e.g. [whoosh]) / 'chat'. Note: later 'stop' must also halt robot motion (the AI brain's job)."""
@@ -30,11 +39,16 @@ def save_heard(audio, n):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(); ap.add_argument("--lang", choices=list(MODES), default="en"); ap.add_argument("--barge-in", action="store_true")
+    ap.add_argument("--profile", choices=["mac", "pi"], default="mac", help="pi = small CPU-only models for a Raspberry Pi 5 (6-8 GB)"); ap.add_argument("--mic", default="", help="part of the name of the microphone to use, e.g. --mic MacBook (the BEST setup for barge-in: laptop mic + earbuds as --speaker Boat)")
+    ap.add_argument("--speaker", default="", help="part of the name of the speaker to use, e.g. --speaker Boat")
     ap.add_argument("--device", default="", help="part of the name of the mic AND speaker to use, e.g. --device MacBook (default: the Mac's current default devices, which may be Bluetooth earbuds)"); args = ap.parse_args()
-    if args.device:   # pick mic and speaker by name, without changing the Mac's own settings
-        ds = sd.query_devices(); find = lambda ch: next((i for i, d in enumerate(ds) if args.device.lower() in d["name"].lower() and d[ch] > 0), None)
-        i_in, i_out = find("max_input_channels"), find("max_output_channels")
-        if i_in is None or i_out is None: sys.exit(f"no input and output device with '{args.device}' in its name: " + ", ".join(d["name"] for d in ds))
+    if args.device or args.mic or args.speaker:   # pick mic and speaker by name, without changing the Mac's own settings
+        ds = sd.query_devices(); find = lambda ch, name: next((i for i, d in enumerate(ds) if name.lower() in d["name"].lower() and d[ch] > 0), None)
+        i_in, i_out = find("max_input_channels", args.mic or args.device or "\0"), find("max_output_channels", args.speaker or args.device or "\0")
+        cur_in, cur_out = sd.default.device
+        i_in = i_in if (args.mic or args.device) else (cur_in if cur_in is not None and cur_in >= 0 else None)
+        i_out = i_out if (args.speaker or args.device) else (cur_out if cur_out is not None and cur_out >= 0 else None)
+        if i_in is None or i_out is None: sys.exit("could not find those devices: " + ", ".join(d["name"] for d in ds))
         sd.default.device = (i_in, i_out)
     print(f"mic: {sd.query_devices(kind='input')['name']}  |  speaker: {sd.query_devices(kind='output')['name']}")
     model, wlang = MODES[args.lang]; ui = "hi" if args.lang == "hi" else "en"
@@ -43,32 +57,35 @@ if __name__ == "__main__":
     if not _up(f"http://127.0.0.1:{PORTS['whisper']}/"): started.append(f"whisper-server.*--port {PORTS['whisper']}")
     if not _up(f"http://127.0.0.1:{PORTS['llama']}/health"): started.append(f"llama-server.*--port {PORTS['llama']}")
     ensure_whisper(model, wlang); ensure_llama()
-    from openwakeword.model import Model
-    m = Model(wakeword_models=["hey_jarvis"], inference_framework="onnx"); n = 0
-    def wait_for_wake():
-        with sd.InputStream(samplerate=SR, channels=1, dtype="int16", blocksize=1280) as s:   # mic open only inside this block
-            while True:
-                d, _ = s.read(1280)
-                if m.predict(d[:, 0])["hey_jarvis"] > 0.5: m.reset(); return
+    was_up = _up(f"http://127.0.0.1:{MAYA_PORT}/health")
+    if ensure_maya():
+        if not was_up: started.append(f"maya-server.*--port {MAYA_PORT}")
+        print("voice: Maya 2 (local, human-like Hindi and English)")
+    else: print("voice: Kokoro (Maya 2 is not installed)")
+    print("Warming up the models..."); warm_up()
+    if args.barge_in:
+        print("Measuring the speaker-to-mic delay for talk-over (1.5 s of noise bursts, please stay silent)...")
+        ms = calibrate_delay(); print(f"   echo delay {ms} ms" if ms else "   could not measure it (volume too low?), using defaults")
+    n = 0
+    def wait_for_wake(): wait_for_wake_phrase(wlang, log=lambda tx: print(f"   (heard: {tx!r})"))   # only "Hey G1" wakes it; the mic is open only inside this call
     try:
         while True:
-            print(f"\nSleeping [{args.lang}] (mic open for the wake word only). Say 'Hey Jarvis'..."); wait_for_wake()
-            hist, prefix = [], None; say("yes"); print("Awake. Talk to me. Say 'stop' or 'sleep' to sleep, 'turn off' to quit.")
+            print(f"\nSleeping [{args.lang}] (mic open for the wake word only). Say 'Hey G1'..."); wait_for_wake()
+            hist, prefix = [], None
+            say("yes"); print("Awake. Talk to me. Say 'stop' or 'sleep' to sleep, 'turn off' to quit.")
             while True:
-                audio = record_until_silence(max_s=IDLE_S+15, start_timeout_s=IDLE_S, prefix=prefix); prefix = None
-                if audio is None: print(f"({IDLE_S} s of silence) going to sleep"); say("idle"); break
-                n += 1; save_heard(audio, n); t_end = time.time(); text = stt(audio, wlang); print(f"You: {text}")
+                audio = record_until_silence(max_s=IDLE_S+15, start_timeout_s=IDLE_S, prefix=prefix, silence_ms=800, early_ms=300, early_fn=lambda a: stt(a, wlang)); prefix = None
+                if audio is None: print(f"({IDLE_S} s without speech; loudest sound the mic gave me: {_REC['max_db']:.0f} dBFS, normal quiet room is about -50, your voice about -25) going to sleep"); say("idle"); break
+                n += 1; save_heard(audio, n); t_end = time.time(); early = _REC["early"]; text = early.result() if early is not None else stt(audio, wlang); print(f"You: {text}   [your voice level {level_db(audio):.0f} dBFS{' - TOO QUIET, speak louder or closer' if level_db(audio) < -42 else ''}; speech-to-text: {'was already done' if early is not None else ''} waited {time.time()-t_end:.2f}s]")
                 what = intent(text)
                 if what == "noise": continue                       # nothing real was said: keep listening, no reply
                 if what == "off": say("off"); print("Switched off. Microphone closed."); raise SystemExit
                 if what == "sleep": say("sleep"); break
-                reply = ask(hist, text, "local"); print(f"G1:  {reply}")
-                snd, r = tts(reply, guess_lang(reply)); print(f"   [stopped talking -> first sound: {time.time()-t_end:.2f}s, all offline]")
-                if args.barge_in:
-                    done, prefix = play_interruptible(snd, r)
-                    if done: print(f"   (interrupted: listening; stopped after {_ECHO.get('stop_ms', 0)} ms of your voice)")
-                else: play(snd, r)
-                time.sleep(0.3)
+                ev = threading.Event()   # speaks sentence by sentence while the AI is still writing; an interruption stops both
+                done, pre, first, spoken = speak_stream(timed(ask_stream(hist, text, "local", should_stop=ev.is_set), t_end), barge_in=args.barge_in, t_start=t_end, stop=ev)
+                print(f"G1:  {spoken}"); n_st, ms_st = _ECHO.get("stalls", (0, 0)); print(f"   [voice gaps: {n_st}, longest {ms_st} ms]"); print(f"   [stopped talking -> first sound: {first:.2f}s, all offline]" if first else "   [no reply]")
+                if done: prefix = pre; print(f"   (interrupted: listening; stopped after {_ECHO.get('stop_ms', 0)} ms of your voice)"); print(f"   debug: {_ECHO.get('dbg')}")
+                time.sleep(0.3); print("   listening...")
     except KeyboardInterrupt: print("\nStopped. Microphone closed.")
     finally:
         for pat in started: subprocess.run(["pkill", "-f", pat])
