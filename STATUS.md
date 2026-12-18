@@ -1,4 +1,5 @@
 # G1 Voice – Status board (Karan)
+_Updated 18 Dec. Target hardware: Raspberry Pi 6/8 GB (no Jetson)._
 | ID | Task | Status |
 |---|---|---|
 | P0 | Repo, env, contracts, Mac baseline | Done on Mac (Pi/ESP32 steps wait for hardware) |
@@ -12,4 +13,18 @@
 | V07 | Offline assistant | Done on Mac: automated (EN 1.5 s, HI 2.9 s, 3.3 GB RAM, no outside connections) and live with Wi-Fi off (confirmed by Karan, 17 Dec); Pi run pending |
 | V08 | VAD/noise/interruption | Done on Mac: simulation plus live (Silero recorder; talk-over 5/5 caught, quiet-voice interruption and speech over fan/TV worked per Karan; 90 ms stop). Wake word is not voice-specific; long-run TV false-accept test and Pi run pending |
 | V09 | ESP32 front end | Needs hardware |
+
+## 18 Dec
+| Item | Status |
+|---|---|
+| Streaming voice (Maya 2, Hindi + English) | Done on Mac: first chunk ~0.35 s, no gaps |
+| Wake phrase "Hey G1" | Done (text check, simulated voice; not a trained model) |
+| Reply language matches spoken language | Done |
+| Speed, last word to first sound (Mac) | 1.4-1.7 s. Under 1 s: **not done** |
+| Barge-in on laptop speaker | **Not reliable** (echo). Needs headset or hardware echo cancellation; never confirmed with a real voice |
+| Pi profile (small models, ~3 GB RAM) | Written and benchmarked on Mac CPU; est. 2.6-3 s on Pi 5; **not run on a Pi** |
+| Hinglish speech-to-text | Not done |
+| Precise answers | Not done (small local AI; needs online brain) |
+| Real-voice accuracy check | Not done (needs Karan's logs) |
+
 Pi / ESP32 steps wait for hardware.
