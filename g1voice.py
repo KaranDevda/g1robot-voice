@@ -495,42 +495,100 @@ def _speak_duck(sentences, t_start, stop, listen):
 
 def speak_stream(sentences, barge_in=False, t_start=None, stop=None):
     """Speaks sentences as they arrive (voice streams while it is made; the next sentence is prepared while the last one plays).
-    barge_in=True also listens and stops everything if you talk over it. Pass the same threading.Event as `stop` here and as should_stop=stop.is_set to ask_stream so an interruption also stops the model.
-    Returns (interrupted, prefix, first_sound_seconds, spoken_text)."""
+    barge_in=True also listens (echo-cancelled, and only YOUR voice counts, see speaker.py) and stops everything if you talk over it. Pass the same threading.Event as `stop` here and as
+    should_stop=stop.is_set to ask_stream so an interruption also stops the model. Returns (interrupted, prefix, first_sound_seconds, spoken_text)."""
     import threading
-    stop = stop or threading.Event()
-    return _speak_duck(sentences, t_start, stop, True) if barge_in else _speak_plain(sentences, t_start, stop)
+    return _speak_plain(sentences, t_start, stop or threading.Event(), barge=barge_in)
 
-def _speak_plain(sentences, t_start, stop, prebuffer_s=0.12):
-    """Clean playback, no microphone: an output-only stream with its own audio callback and a 100 ms device buffer, fed by the voice thread.
-    The barge-in loop (one Python loop that also records, resamples and runs a VAD every 30 ms) made the voice crackle ('radio') and stop by itself on the laptop speaker
-    (its own echo looked like an interruption). Here nothing but playing happens on the audio path. Returns (False, None, first_sound_s, spoken_text)."""
-    import queue, threading
+_AEC = {"ec": None}
+BARGE_TH = 0.55      # speaker match needed on the echo-cancelled mic to count as "you are talking over me" (0.62 to wake it; the cleaned, short clip scores a little lower)
+
+def aec_train(seconds=4.0):
+    """Teaches the echo canceller how this speaker reaches this microphone: plays speech-like noise for a few seconds (do not talk). Call once at start."""
+    def noise():
+        rng = np.random.default_rng(0); n = int(24000*seconds)
+        x = rng.normal(0, 1, n); from scipy.signal import lfilter; x = lfilter([1], [1, -0.6], x)                      # tilted like speech
+        x *= (0.5 + 0.5*np.abs(np.sin(np.arange(n)/24000*2*np.pi*3)))                                                # syllable-like loudness changes
+        yield (x/np.abs(x).max()*9000).astype(np.int16)
+    _speak_plain(iter(["(training)"]), None, __import__("threading").Event(), barge=True, train=noise())
+    ec = _AEC["ec"]; return ec.erle_db() if ec else 0.0
+
+def _speak_plain(sentences, t_start, stop, barge=False, train=None, prebuffer_s=0.12):
+    """Clean playback on its own audio callback (100 ms device buffer), so the voice does not crackle or stutter.
+    With barge=True a second thread listens to the microphone: the robot's own voice is subtracted (aec.py), and when what is left is speech AND matches YOUR voiceprint
+    (speaker.py) the robot stops. The robot's echo can no longer cut it off (its voice does not match yours). The volume dips as soon as speech is seen, and comes back if it was not you.
+    Returns (interrupted, prefix_audio_16k, first_sound_s, spoken_text)."""
+    import queue, threading, speaker as spk
+    from collections import deque
+    from scipy.signal import resample_poly
     q, spoken, err = queue.Queue(maxsize=200), [], []
     def work():
         try:
-            for sent in sentences:
-                if stop.is_set(): break
-                q.put(("sent", sent))
-                for ch in tts_stream(sent, guess_lang(sent)):
+            if train is not None:
+                for ch in train: q.put(("pcm", ch))
+            else:
+                for sent in sentences:
                     if stop.is_set(): break
-                    q.put(("pcm", ch))
-                q.put(("pcm", np.zeros(24000*25//100, np.int16)))     # 0.25 s pause after each sentence
+                    q.put(("sent", sent))
+                    for ch in tts_stream(sent, guess_lang(sent)):
+                        if stop.is_set(): break
+                        q.put(("pcm", ch))
+                    q.put(("pcm", np.zeros(24000*25//100, np.int16)))     # 0.25 s pause after each sentence
         except Exception as ex: err.append(ex)
         finally: q.put(("end", None))
     threading.Thread(target=work, daemon=True).start()
-    ring, lock, st_ = [np.zeros(0, np.int16)], threading.Lock(), {"started": False, "first": None, "ended": False, "done": False}
+    ring, lock = [np.zeros(0, np.int16)], threading.Lock()
+    st_ = {"started": False, "first": None, "ended": False, "done": False, "gain": 1.0, "target": 1.0, "under": 0, "interrupted": False, "prefix": None, "t_int": None}
+    refq = {"b24": np.zeros(0, np.float32), "ref16": np.zeros(0, np.float32), "used": 0}
     def cb(out, frames, tinfo, status):
-        if status: st_["under"] = st_.get("under", 0) + 1
+        if status: st_["under"] += 1
         with lock:
-            b = ring[0]; n = min(frames, len(b))
-            out[:n, 0] = b[:n]; ring[0] = b[n:]
-            if n < frames: out[n:, 0] = 0
+            b = ring[0]; n = min(frames, len(b)); blk = np.zeros(frames, np.float32); blk[:n] = b[:n]; ring[0] = b[n:]
+            g0 = st_["gain"]; g1 = g0 + (st_["target"]-g0)*0.35; st_["gain"] = g1                     # smooth volume changes (no clicks)
+            blk *= np.linspace(g0, g1, frames, dtype=np.float32); out[:, 0] = blk.astype(np.int16)
+            if barge: refq["b24"] = np.concatenate([refq["b24"], blk])
             if st_["first"] is None and n and np.abs(b[:n]).max() > 200: st_["first"] = time.time()
             if st_["ended"] and len(ring[0]) == 0 and n < frames: st_["done"] = True
     stream = sd.OutputStream(samplerate=24000, channels=1, dtype="int16", blocksize=480, latency=0.1, callback=cb)
+    if barge and _AEC["ec"] is None:
+        import aec; _AEC["ec"] = aec.EchoCanceller(P=16)
+    def mon():
+        """echo-cancelled microphone watcher (runs while the robot talks)"""
+        B, ec = 480, _AEC["ec"]; is_speech = make_vad("silero", 0.5); vp = spk.load(); noise, cnt, quiet, scr_ok, base = 80.0, 0, 0, 0, 150.0
+        hist = deque(maxlen=54); t_speech = None
+        try:
+            with sd.InputStream(samplerate=SR, channels=1, dtype="int16", blocksize=B) as inp:
+                while not st_["done"] and not st_["interrupted"] and not stop.is_set():
+                    x = inp.read(B)[0][:, 0].astype(np.float32)
+                    with lock:                                          # 24 kHz played samples -> 16 kHz reference, 60 ms at a time
+                        while len(refq["b24"]) >= 1440:
+                            seg = refq["b24"][:1440]; refq["b24"] = refq["b24"][1440:]; refq["ref16"] = np.concatenate([refq["ref16"], resample_poly(seg, 2, 3).astype(np.float32)])
+                    t_w = time.time()
+                    while len(refq["ref16"]) - refq["used"] < B and time.time()-t_w < 0.15 and not st_["done"]: time.sleep(0.004)
+                    r = refq["ref16"][refq["used"]:refq["used"]+B]; refq["used"] += len(r)
+                    if len(r) < B: r = np.pad(r, (0, B-len(r)))
+                    e = ec.process(x, r, adapt=True)
+                    if train is not None: continue
+                    ei = np.clip(e, -32768, 32767).astype(np.int16); hist.append(ei)
+                    lvl = float(np.sqrt(np.mean(e**2)))
+                    sp = bool(is_speech(ei)) and lvl > max(130.0, 1.6*base) and lvl > 4*noise      # speech-like AND clearly louder than the robot's own leftover echo
+                    if not sp:
+                        base = 0.97*base + 0.03*max(lvl, 60.0)                       # typical leftover echo while the robot talks
+                        if lvl < base*0.7: noise = 0.98*noise + 0.02*min(lvl, 400.0)
+                    cnt = cnt + 1 if sp else 0; quiet = 0 if sp else quiet + 1
+                    _ECHO["mon"] = {"blocks": _ECHO.get("mon", {}).get("blocks", 0)+1, "sp": _ECHO.get("mon", {}).get("sp", 0)+int(sp), "maxcnt": max(_ECHO.get("mon", {}).get("maxcnt", 0), cnt), "lvl_max": round(max(_ECHO.get("mon", {}).get("lvl_max", 0), lvl)), "base": round(base), "noise": round(noise)}
+                    if cnt == 1: t_speech = time.time()
+                    if cnt >= 3: st_["target"] = 0.25                                # someone may be talking: dip the volume at once (the echo gets 12 dB quieter too)
+                    if quiet >= 14 and st_["target"] < 1.0 and not st_["interrupted"]: st_["target"] = 1.0       # it was not you: volume back
+                    if cnt >= 8 and vp is not None and st_["gain"] < 0.4:           # verify only while the robot is dipped: your voice then dominates the mic
+                        w = np.concatenate(list(hist)[-min(cnt+2, 27):]); ok, sc = spk.verify(w, vp, BARGE_TH)
+                        scr_ok = scr_ok + 1 if ok else 0; _ECHO["barge_score"] = round(sc, 2); _ECHO.setdefault("barge_scores", []).append(round(sc, 2))
+                        if scr_ok >= 2:
+                            st_["interrupted"] = True; st_["target"] = 0.0; st_["t_int"] = time.time() - t_speech
+                            st_["prefix"] = np.concatenate(list(hist)[-50:]); stop.set(); return
+        except Exception as ex: err.append(ex)
     try:
-        t_wait = time.time()
+        t_wait = time.time(); mon_th = None
         while True:
             try: kind, v = q.get(timeout=0.02)
             except queue.Empty: kind = None
@@ -541,18 +599,24 @@ def _speak_plain(sentences, t_start, stop, prebuffer_s=0.12):
                 with lock: st_["ended"] = True
             if not st_["started"]:
                 with lock: have = len(ring[0])
-                if have >= 24000*prebuffer_s or st_["ended"]: stream.start(); st_["started"] = True
-            if stop.is_set() and st_["started"]: break
+                if have >= 24000*prebuffer_s or st_["ended"]:
+                    stream.start(); st_["started"] = True
+                    if barge: mon_th = threading.Thread(target=mon, daemon=True); mon_th.start()
+            if st_["interrupted"] or (stop.is_set() and st_["started"]): break
             if st_["done"] or (st_["ended"] and not st_["started"] and not len(ring[0])): break
             if time.time() - t_wait > 90: break
-        if not stop.is_set() and st_["started"]: time.sleep(0.15)       # let the last buffer play out
+        if st_["interrupted"]: time.sleep(0.06)                                  # let the fade-out finish
+        elif not stop.is_set() and st_["started"]: time.sleep(0.15)             # let the last buffer play out
     finally:
+        st_["done"] = True
         try: stream.stop(); stream.close()
         except Exception: pass
-        stop.set() if err else None
+        if mon_th is not None: mon_th.join(timeout=1.0)
+        if err and not stop.is_set(): stop.set()
     first = (st_["first"] - t_start) if (st_["first"] and t_start is not None) else None
-    _ECHO["underruns"] = st_.get("under", 0)
-    return False, None, first, " ".join(spoken)
+    _ECHO["underruns"] = st_["under"]; _ECHO["mon_err"] = repr(err[:2]) if err else None
+    if st_["interrupted"]: _ECHO["stop_ms"] = int(1000*(st_["t_int"] or 0)); _ECHO["dbg"] = f"AEC {(_AEC['ec'].erle_db() if _AEC['ec'] else 0):.0f} dB, voice match {_ECHO.get('barge_score')}"
+    return st_["interrupted"], st_["prefix"], first, " ".join(spoken)
 
 # ---- wake phrase "Hey G1" (listens for speech, transcribes the short phrase, accepts only "Hey G1") -------
 import re as _re

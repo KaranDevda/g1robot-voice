@@ -25,7 +25,7 @@ def _preprocess(x):
     if n == 0: return x
     pcm = (x[:n]*32767).astype(np.int16); flags = np.array([vad.is_speech(pcm[i:i+w].tobytes(), SR) for i in range(0, n, w)], dtype=float)
     smooth = np.convolve(np.pad(flags, (4, 3), mode="constant"), np.ones(8)/8, mode="valid")[:len(flags)] > 0.5
-    keep = np.convolve(smooth.astype(float), np.ones(13), mode="same") > 0         # widen by 6 windows each side
+    keep = np.convolve(np.pad(smooth.astype(float), 6), np.ones(13), mode="valid") > 0     # widen by 6 windows each side (same length as smooth, also for clips shorter than 13 windows)
     mask = np.repeat(keep, w)
     return np.concatenate([x[:n][mask], x[n:]]) if mask.any() else x
 def _mels(x):
