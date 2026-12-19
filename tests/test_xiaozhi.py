@@ -9,10 +9,10 @@ import websockets, xiaozhi_server as X
 from opus_ctypes import Encoder, Decoder
 
 class Stub:   # stands in for Whisper/LLM/Maya: energy VAD, fixed text, a tone for the voice
-    def __init__(s, said="turn on the light"): s.said = said; s.cmd = None
+    def __init__(s, said="turn on the light"): s.said = said; s.cmd = None; s.stt_s = 0.4
     def make_vad(s): return lambda f: float(np.sqrt(np.mean(f.astype(np.float64)**2))) > 500
     def verify(s, a): return True, 1.0
-    def stt(s, a): return s.said
+    def stt(s, a): time.sleep(s.stt_s); return s.said
     def answer(s, h, t, stop):
         s.cmd = {"cmd": "led_on"} if "light" in t else None
         for x in ("Sure, here you go.", "Anything else I can do for you?"):
@@ -52,8 +52,9 @@ async def device(url, audio, proto=1, token=None):
                         if p.get("method") == "initialize": await ws.send(json.dumps({"type": "mcp", "payload": {"jsonrpc": "2.0", "id": rid, "result": {"protocolVersion": "2024-11-05", "capabilities": {"tools": {}}, "serverInfo": {"name": "fake"}}}}))
                         if p.get("method") == "tools/list": await ws.send(json.dumps({"type": "mcp", "payload": {"jsonrpc": "2.0", "id": rid, "result": {"tools": [{"name": "self.fake.light", "description": "x"}]}}}))
         rd = asyncio.create_task(reader())
-        for p in frames(np.concatenate([np.zeros(16000, np.int16), audio, np.zeros(24000, np.int16)]), enc):
-            await ws.send(p if proto == 1 else (b"\0"*16 if proto == 2 else b"\0"*4) + p); await asyncio.sleep(0)
+        pk = frames(np.concatenate([np.zeros(16000, np.int16), audio, np.zeros(8000, np.int16)]), enc); tail = 8000//960    # the silence after your sentence arrives in real time (60 ms per frame), like from the device
+        for i, p in enumerate(pk):
+            await ws.send(p if proto == 1 else (b"\0"*16 if proto == 2 else b"\0"*4) + p); await asyncio.sleep(0.06 if i >= len(pk) - tail else 0)
         t_end[0] = time.time()
         for _ in range(150):
             await asyncio.sleep(0.1)
@@ -68,7 +69,7 @@ async def run(pipe, port, audio, token=None, server_token="", **kw):
 def check(name, ok, extra=""): print(("PASS " if ok else "FAIL ") + name + (f"  {extra}" if extra else ""), flush=True); return ok
 
 def main():
-    ok = True; port = 8791
+    ok = True; port = 8791; lat = {}
     if "--live" in sys.argv:
         import soundfile as sf
         wav = sorted((ROOT/"out/live").glob("heard_*.wav"))[0]; a, r = sf.read(wav, dtype="int16"); assert r == 16000
@@ -90,6 +91,10 @@ def main():
         g = asyncio.run(run(Stub(), port, speech(1.5))); port += 1
         ok &= check("a tool the device does not advertise is NOT called", not any(p.get("method") == "tools/call" for p in g["mcp"]))
         X.load_tool_map = real_map
+        for early_ms, name in ((200, "early speech-to-text ON"), (10**9, "early speech-to-text OFF")):
+            X.EARLY_MS = early_ms; g = asyncio.run(run(Stub(), port, speech(1.5))); port += 1; lat[early_ms] = g["first"]
+        X.EARLY_MS = 200
+        ok &= check("early speech-to-text makes the first sound sooner (0.4 s transcription)", lat[200] < lat[10**9] - 0.15, f"first sound after your last audio: ON {lat[200]:.2f}s, OFF {lat[10**9]:.2f}s")
         g = asyncio.run(run(Stub(), port, speech(0.15))); port += 1
         ok &= check("a click shorter than 250 ms is ignored", g["stt"] is None)
         g = asyncio.run(run(Stub(), port, speech(1.5), token="t0ken", server_token="t0ken")); port += 1

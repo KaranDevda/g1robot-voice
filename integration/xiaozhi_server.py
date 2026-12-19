@@ -17,6 +17,7 @@ import websockets
 from opus_ctypes import Encoder, Decoder
 
 SR = 16000; OUT_RATE = 24000; OUT_FRAME_MS = 60
+EARLY_MS = 200        # speculative speech-to-text: after this much quiet, start transcribing; if you stay quiet until SIL_MS the answer is already there (as in the demo)
 SIL_MS = 450          # end-of-speech wait (same as the demo)
 MIN_SPEECH_MS = 250; MAX_UTT_S = 12; PREROLL_MS = 600
 BARGE_MS = 300        # device in realtime mode (its own echo cancellation): this much of your voice while we talk = stop talking
@@ -59,7 +60,7 @@ class Session:
         self.vad = pipe.make_vad(); self.vbuf = np.zeros(0, np.int16)
         self.listening = False; self.mode = "auto"; self.utt = []; self.pre = []; self.speech_ms = 0; self.sil_ms = 0; self.in_speech = False
         self.history = []; self.cancel = threading.Event(); self.speaking = False; self.barge_ms = 0
-        self.turn_task = None; self.dev_tools = {}; self.mcp_id = 100; self.busy_audio = np.zeros(0, np.int16)
+        self.early = None; self.turn_task = None; self.dev_tools = {}; self.mcp_id = 100; self.busy_audio = np.zeros(0, np.int16)
 
     # --- wire format (v1 raw opus | v2 16-byte header | v3 4-byte header) ---
     def pack(self, opus):
@@ -73,7 +74,8 @@ class Session:
     async def send_json(self, d): await self.ws.send(json.dumps({"session_id": self.sid, **d}, ensure_ascii=False))
 
     # --- microphone side ---
-    def reset_utt(self): self.utt, self.speech_ms, self.sil_ms, self.in_speech, self.barge_ms = [], 0, 0, False, 0
+    def reset_utt(self): self.utt, self.speech_ms, self.sil_ms, self.in_speech, self.barge_ms, self.early = [], 0, 0, False, 0, None
+    def early_job(self, a): return self.pipe.verify(a), self.pipe.stt(a)
     async def on_audio(self, pcm):
         self.vbuf = np.concatenate([self.vbuf, pcm])
         while len(self.vbuf) >= 480:                       # 30 ms frames for the VAD
@@ -91,29 +93,34 @@ class Session:
                     self.in_speech = True; self.utt = list(self.pre); self.speech_ms = 30; self.sil_ms = 0
                 continue
             self.utt.append(f)
-            if sp: self.speech_ms += 30; self.sil_ms = 0
-            else: self.sil_ms += 30
+            if sp: self.speech_ms += 30; self.sil_ms = 0; self.early = None      # still talking: a transcript started earlier is thrown away
+            else:
+                self.sil_ms += 30
+                if self.sil_ms >= EARLY_MS and self.early is None and self.speech_ms >= MIN_SPEECH_MS: self.early = self.loop.run_in_executor(None, self.early_job, np.concatenate(self.utt))
             if (self.sil_ms >= SIL_MS and self.speech_ms >= MIN_SPEECH_MS) or len(self.utt)*30 >= MAX_UTT_S*1000: await self.finish_utt()
             elif self.sil_ms >= 1500 and self.speech_ms < MIN_SPEECH_MS: self.reset_utt(); self.pre = []   # a click or cough, not speech
     async def finish_utt(self):
-        audio = np.concatenate(self.utt) if self.utt else np.zeros(0, np.int16); self.reset_utt(); self.pre = []
+        audio = np.concatenate(self.utt) if self.utt else np.zeros(0, np.int16); early = self.early; self.reset_utt(); self.pre = []
         if len(audio) < SR * MIN_SPEECH_MS // 1000: return
         self.listening = False
         if self.turn_task and not self.turn_task.done(): await self.interrupt("new turn")
         self.cancel = threading.Event()
-        self.turn_task = asyncio.create_task(self.safe_turn(audio, self.cancel))
+        self.turn_task = asyncio.create_task(self.safe_turn(audio, self.cancel, early))
 
     # --- one question and its answer ---
-    async def safe_turn(self, audio, cancel):
-        try: await self.turn(audio, cancel)
+    async def safe_turn(self, audio, cancel, early=None):
+        try: await self.turn(audio, cancel, early)
         except websockets.ConnectionClosed: cancel.set()      # the device went away mid-answer: just stop
-    async def turn(self, audio, cancel):
+    async def turn(self, audio, cancel, early=None):
         t0 = time.time(); run = lambda f, *a: self.loop.run_in_executor(None, f, *a)
-        ok, score = await run(self.pipe.verify, audio)
+        if early is not None: (ok, score), text = await early; waited = time.time() - t0; text = text.strip()     # already done while you were still finishing the sentence
+        else:
+            ok, score = await run(self.pipe.verify, audio)
+            if not ok: log(f"not your voice, ignored (match {score:.2f})"); self.listening = True; return
+            text = (await run(self.pipe.stt, audio)).strip()
         if not ok: log(f"not your voice, ignored (match {score:.2f})"); self.listening = True; return
-        text = (await run(self.pipe.stt, audio)).strip()
         if not text or cancel.is_set(): self.listening = True; return
-        log(f"you: {text}   (stt {time.time()-t0:.2f}s)"); await self.send_json({"type": "stt", "text": text})
+        log(f"you: {text}   (speech-to-text {'was already done' if early is not None else 'took'} {time.time()-t0:.2f}s after the end of your sentence)"); await self.send_json({"type": "stt", "text": text})
         q = asyncio.Queue(maxsize=8); first = [None]
         def producer():   # blocking pipeline in a thread: sentences -> tts chunks -> opus packets -> queue
             try:
