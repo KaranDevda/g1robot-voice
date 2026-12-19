@@ -1,5 +1,5 @@
 # G1 Voice – Status board (Karan)
-_Updated 18 Dec. Target hardware: Raspberry Pi 6/8 GB (no Jetson)._
+_Updated 19 Dec. Target hardware (confirmed by Karan 19 Dec): Raspberry Pi 4 (8 GB), ESP32-S3, camera (vision), Raspberry Pi Pico 2 W, Arduino. No Jetson, no Pi 5._
 | ID | Task | Status |
 |---|---|---|
 | P0 | Repo, env, contracts, Mac baseline | Done on Mac (Pi/ESP32 steps wait for hardware) |
@@ -35,3 +35,9 @@ Pi / ESP32 steps wait for hardware.
 |---|---|
 | Only my voice (speaker verification) | Built: `speaker.py`, `scripts/enroll_voice.py` (resemblyzer). Voiceprint from 158 of Karan's clips. Against 72 synthetic voices: Karan lowest score 0.61, others highest 0.56, threshold set to 0.62. **Real other people not tested yet.** On by default in demo 05 (`--anyone` turns it off). The voiceprint file is not committed |
 | Cloud brain (accurate answers) | Built: `--brain cloud` (Claude via ANTHROPIC_API_KEY, falls back to local). Parser checked with a fake server (`tests/test_cloud_stream.py`). **Not tested against the real API: no key yet.** Questions leave the machine in this mode |
+
+## Hardware confirmed 19 Dec: Pi 4 (8 GB), ESP32-S3, camera, Pico 2 W, Arduino
+- The Pi profile was sized for a Pi 5 (est. 2.6-3 s). A **Pi 4 is about 2x slower** than a Pi 5, so offline on the Pi 4 expect roughly 4-6 s per reply; under 1 s needs cloud speech-to-text and a cloud brain over Wi-Fi.
+- Voice, vision (camera) and the brain share the one Pi 4: RAM 8 GB is enough, CPU is the limit. Run only small models on it (whisper tiny/base or small, Piper voice, 1B AI).
+- ESP32-S3 = microphone/speaker front end (V09) sending 16 kHz audio to the Pi. Pico 2 W and Arduino = actuators/sensors (LED, servo) behind the approved command list.
+- Speaker verification uses PyTorch (heavy for a Pi 4): switch to a small ONNX speaker model before moving to the Pi.
