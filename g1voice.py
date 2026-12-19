@@ -1,5 +1,5 @@
 """Shared helpers for the G1 voice demos: record, play, speech-to-text, AI, text-to-speech, timing."""
-import io, json, os, subprocess, time, wave, urllib.request
+import collections, io, json, os, subprocess, threading, time, wave, urllib.request
 from pathlib import Path
 import numpy as np
 import requests
@@ -63,9 +63,11 @@ def record_until_silence(max_s=12, silence_ms=900, start_timeout_s=8, vad="siler
     _REC["early"] = None; fut = None
     if early_fn:
         from concurrent.futures import ThreadPoolExecutor; pool = ThreadPoolExecutor(max_workers=1)
-    with sd.InputStream(samplerate=SR, channels=1, dtype="int16", blocksize=frame) as s:
+    warmup_frames = 0       # the microphone stream is already running (_MIC): no start-up frames to skip
+    import contextlib
+    with contextlib.nullcontext(_MIC) as s:
         while time.time()-t0 < max_s:
-            data, _ = s.read(frame); chunk = data[:, 0]; n += 1
+            chunk = s.read(); n += 1
             _REC["max_db"] = max(_REC["max_db"] if n > 1 else -99.0, level_db(chunk))
             speech = is_speech(chunk) and n > warmup_frames
             if speech:
@@ -82,8 +84,57 @@ def record_until_silence(max_s=12, silence_ms=900, start_timeout_s=8, vad="siler
     _REC["early"] = fut
     return np.concatenate(out) if out else None
 
+class _Mic:
+    """ONE microphone stream kept open for the whole run. Before, every listening round opened a NEW stream: the first ~0.3-0.5 s after the robot finished talking were deaf
+    (stream start-up + a 0.3 s sleep + 5 ignored warm-up frames), so the first words of your next sentence were lost ('What is two plus three' -> 'Three') and you had to repeat.
+    Now audio is captured all the time (the callback only queues 30 ms frames, no processing, so playback is not disturbed); frames captured while the robot was talking (+0.2 s of room echo) are dropped by hush()."""
+    def __init__(s): s.q = collections.deque(maxlen=200); s.cv = threading.Condition(); s.stream = None; s.guard = 0.0
+    def start(s):
+        if s.stream is not None: return
+        if VP["on"] and _vp_start(s): return
+        def cb(indata, frames, ti, status):
+            with s.cv: s.q.append((time.time(), indata[:, 0].copy())); s.cv.notify()
+        s.stream = sd.InputStream(samplerate=SR, channels=1, dtype="int16", blocksize=SR*30//1000, callback=cb); s.stream.start()
+    def hush(s, tail=0.2): s.guard = max(s.guard, time.time() + tail)        # the robot just spoke: ignore the mic until its voice (and room echo) is gone
+    def flush(s):
+        with s.cv: s.q.clear()
+    def read(s): return s.read_t()[1]
+    def read_t(s):
+        """(capture time, next 30 ms frame) captured after the guard time."""
+        s.start()
+        while True:
+            with s.cv:
+                while not s.q:
+                    if not s.cv.wait(5): raise RuntimeError("the microphone gave no audio for 5 s")
+                t, f = s.q.popleft()
+            if t >= s.guard: return t, f
+_MIC = _Mic()
+VP = {"on": False, "proc": None}
+
+def _vp_start(mic):
+    """Microphone through macOS voice processing (the echo canceller FaceTime/Teams use): the robot's own voice from the laptop speakers is removed from the signal (measured 19 Dec: robot talking
+    -39 dBFS median -> -85 dBFS). Needs swiftc once (Xcode command line tools) to build native/vpcap. Returns False when it cannot (then the normal microphone is used)."""
+    import atexit
+    d = Path(__file__).resolve().parent/"native"; src, exe = d/"vpcap.swift", d/"vpcap"
+    try:
+        if not exe.exists() or exe.stat().st_mtime < src.stat().st_mtime: subprocess.run(["swiftc", "-O", str(src), "-o", str(exe)], check=True, capture_output=True, timeout=180)
+        proc = subprocess.Popen([str(exe), "--vp"], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, bufsize=0)
+    except Exception as e:
+        print(f"   (macOS echo cancellation not available: {str(e)[:80]}; using the normal microphone)"); VP["on"] = False; return False
+    VP["proc"] = proc; atexit.register(lambda: proc.terminate())
+    def rd():
+        buf = b""
+        while True:
+            c = proc.stdout.read(960)
+            if not c: break
+            buf += c
+            while len(buf) >= 960:
+                with mic.cv: mic.q.append((time.time(), np.frombuffer(buf[:960], dtype=np.int16).copy())); mic.cv.notify()
+                buf = buf[960:]
+    threading.Thread(target=rd, daemon=True).start(); mic.stream = proc; return True
+
 def play(samples, rate):
-    sd.play(samples, rate); sd.wait()
+    sd.play(samples, rate); sd.wait(); _MIC.hush()
 
 _ECHO = {"delay": None, "k": None}   # learned: how many 30 ms frames the robot's voice takes to reach the mic, and mic level / playback level
 
@@ -539,35 +590,26 @@ def _speak_plain(sentences, t_start, stop, barge=False, train=None, prebuffer_s=
     threading.Thread(target=work, daemon=True).start()
     ring, lock = [np.zeros(0, np.int16)], threading.Lock()
     st_ = {"started": False, "first": None, "ended": False, "done": False, "gain": 1.0, "target": 1.0, "under": 0, "interrupted": False, "prefix": None, "t_int": None}
-    refq = {"b24": np.zeros(0, np.float32), "ref16": np.zeros(0, np.float32), "used": 0}
+    refq = {"t": deque(maxlen=600), "e": deque(maxlen=600)}
     def cb(out, frames, tinfo, status):
         if status: st_["under"] += 1
         with lock:
             b = ring[0]; n = min(frames, len(b)); blk = np.zeros(frames, np.float32); blk[:n] = b[:n]; ring[0] = b[n:]
             g0 = st_["gain"]; g1 = g0 + (st_["target"]-g0)*0.35; st_["gain"] = g1                     # smooth volume changes (no clicks)
             blk *= np.linspace(g0, g1, frames, dtype=np.float32); out[:, 0] = blk.astype(np.int16)
-            if barge: refq["b24"] = np.concatenate([refq["b24"], blk])
+            if barge: refq["t"].append(time.time()); refq["e"].append(float(np.sqrt(np.mean(blk*blk))))      # what we play, 20 ms at a time (level only)
             if st_["first"] is None and n and np.abs(b[:n]).max() > 200: st_["first"] = time.time()
             if st_["ended"] and len(ring[0]) == 0 and n < frames: st_["done"] = True
     stream = sd.OutputStream(samplerate=24000, channels=1, dtype="int16", blocksize=480, latency=0.1, callback=cb)
-    if barge and _AEC["ec"] is None:
-        import aec; _AEC["ec"] = aec.EchoCanceller(P=16)
     def mon():
-        """echo-cancelled microphone watcher (runs while the robot talks)"""
-        B, ec = 480, _AEC["ec"]; is_speech = make_vad("silero", 0.5); vp = spk.load(); noise, cnt, quiet, scr_ok, base = 80.0, 0, 0, 0, 150.0
+        """microphone watcher while the robot talks (the mic signal has no robot echo: macOS voice processing or a headset)"""
+        B = 480; _MIC.start(); _MIC.flush(); is_speech = make_vad("silero", 0.5); vp = spk.load(); noise, cnt, quiet, scr_ok, base = 80.0, 0, 0, 0, 150.0
         hist = deque(maxlen=54); t_speech = None
         try:
-            with sd.InputStream(samplerate=SR, channels=1, dtype="int16", blocksize=B) as inp:
+            if True:
                 while not st_["done"] and not st_["interrupted"] and not stop.is_set():
-                    x = inp.read(B)[0][:, 0].astype(np.float32)
-                    with lock:                                          # 24 kHz played samples -> 16 kHz reference, 60 ms at a time
-                        while len(refq["b24"]) >= 1440:
-                            seg = refq["b24"][:1440]; refq["b24"] = refq["b24"][1440:]; refq["ref16"] = np.concatenate([refq["ref16"], resample_poly(seg, 2, 3).astype(np.float32)])
-                    t_w = time.time()
-                    while len(refq["ref16"]) - refq["used"] < B and time.time()-t_w < 0.15 and not st_["done"]: time.sleep(0.004)
-                    r = refq["ref16"][refq["used"]:refq["used"]+B]; refq["used"] += len(r)
-                    if len(r) < B: r = np.pad(r, (0, B-len(r)))
-                    e = ec.process(x, r, adapt=True)
+                    x = _MIC.read().astype(np.float32)
+                    e = x                                                       # already echo-cancelled by macOS (native/vpcap) or a headset: no echo to remove
                     if train is not None: continue
                     ei = np.clip(e, -32768, 32767).astype(np.int16); hist.append(ei)
                     lvl = float(np.sqrt(np.mean(e**2)))
@@ -608,7 +650,7 @@ def _speak_plain(sentences, t_start, stop, barge=False, train=None, prebuffer_s=
         if st_["interrupted"]: time.sleep(0.06)                                  # let the fade-out finish
         elif not stop.is_set() and st_["started"]: time.sleep(0.15)             # let the last buffer play out
     finally:
-        st_["done"] = True
+        st_["done"] = True; _MIC.hush()
         try: stream.stop(); stream.close()
         except Exception: pass
         if mon_th is not None: mon_th.join(timeout=1.0)
@@ -633,9 +675,10 @@ def wait_for_wake_phrase(lang="en", max_phrase_s=2.5, log=None, verify=None):
     whisper server and checked with is_wake_phrase(); everything else is ignored. Returns the transcript that woke it."""
     is_speech = make_vad("silero", 0.5); frame = SR*30//1000; seg, quiet, n = [], 0, 0
     from collections import deque; pre = deque(maxlen=10)
-    with sd.InputStream(samplerate=SR, channels=1, dtype="int16", blocksize=frame) as s:
+    import contextlib
+    with contextlib.nullcontext(_MIC) as s:
         while True:
-            d, _ = s.read(frame); x = d[:, 0]; n += 1; sp = is_speech(x) and n > 5
+            x = s.read(); n += 1; sp = is_speech(x)
             if sp:
                 if not seg: seg = list(pre)
                 seg.append(x); quiet = 0
