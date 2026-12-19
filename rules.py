@@ -127,7 +127,7 @@ def _smalltalk(text):
     def R(en, hin): return ([hin] if hi else [en], None)
     if re.search(r"\b(your name|who are you|what are you|what should i call you)\b|तुम्हारा नाम|आपका नाम|तुम कौन|आप कौन|तेरा नाम", t):
         return R("My name is G1. I am a helper robot.", "मेरा नाम जी वन है। मैं एक सहायक रोबोट हूँ।")
-    if re.search(r"\bhow are you\b|\bhow do you do\b|तुम कैसे हो|आप कैसे हैं|कैसे हो|कैसी हो|कैसे हैं", t):
+    if re.search(r"\bhow are you\b|\bhow do you do\b|तुम कैसे हो|आप कैसे हैं|कैसे हो(?![ऀ-ॿ])|कैसी हो(?![ऀ-ॿ])|कैसे हैं(?![ऀ-ॿ])", t):
         return R("I am doing well, thank you. How can I help you?", "मैं ठीक हूँ, धन्यवाद। मैं आपकी क्या मदद कर सकता हूँ?")
     if re.fullmatch(r"(hello|hi|hey|good (morning|afternoon|evening)|नमस्ते|नमस्कार|हेलो|हैलो|हाय)( g1| जी वन)?", t):
         return R("Hello! How can I help you?", "नमस्ते! मैं आपकी क्या मदद कर सकता हूँ?")
@@ -135,7 +135,8 @@ def _smalltalk(text):
         return R("You are welcome.", "आपका स्वागत है।")
     if re.search(r"\b(tell me |say |tell )?(a |an )?(short |small |funny )?joke\b|चुटकुला|जोक", t):
         return ([random.choice(_JOKES_HI)] if hi else [random.choice(_JOKES_EN)], None)
-    if re.search(r"\b(weather|temperature|forecast|rain)\b|मौसम|तापमान|बारिश", t):
+    explain = re.search(r"\b(how|why|what causes|explain|tell me about|what is)\b.*\b(rain|temperature)\b", t) and not re.search(r"\b(today|tomorrow|tonight|now|outside|right now|going to|will it|is it)\b", t)   # 'explain how rain forms' is a science question, not a weather request
+    if not explain and re.search(r"\b(weather|temperature|forecast|rain|raining|rainy)\b|मौसम|तापमान|बारिश", t):
         return R("I have no internet, so I cannot check the live weather.", "मेरे पास इंटरनेट नहीं है, इसलिए मैं अभी का मौसम नहीं बता सकता।")
     return None
 

@@ -654,7 +654,9 @@ def _speak_plain(sentences, t_start, stop, barge=False, train=None, prebuffer_s=
         if st_["interrupted"]: time.sleep(0.06)                                  # let the fade-out finish
         elif not stop.is_set() and st_["started"]: time.sleep(0.15)             # let the last buffer play out
     finally:
-        st_["done"] = True; _MIC.hush()
+        st_["done"] = True
+        if st_["interrupted"]: _MIC.guard = 0.0                              # you are talking: keep every frame after the stop, they are the start of your next sentence
+        else: _MIC.hush()
         try: stream.stop(); stream.close()
         except Exception: pass
         if mon_th is not None: mon_th.join(timeout=1.0)
