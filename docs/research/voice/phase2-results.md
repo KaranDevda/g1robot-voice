@@ -269,3 +269,42 @@ Script `benchmarks/wake_other_voices.py`, raw `benchmarks/results/wake_other_voi
 - **Normal talk does not wake it:** 0 wake-ups in 8.3 minutes of continuous speech, highest score 0.24. A TV news voice talking is fine; **a TV saying "Hey Jarvis" would wake the robot**.
 - **Look-alikes do wake it** (voices out of 9 scoring at least 0.5): "Hello Jarvis" 8, "Hey Jar" 7, "Hey Travis" 4, "Jarvis" 3, "Hey Harvest" 3. Not woken: "Hey Davis", "Hey service", "Hey there", "Okay Google", "Hey Mycroft".
 - **Raising the threshold does not solve it:** at 0.9 "Hello Jarvis" still wakes 6 of 9 voices while real "Hey Jarvis" drops to 23/30. The real fixes are a custom, more distinctive wake phrase ("Hey G1", already planned) and optionally checking whose voice it is (not built), or push-to-talk in noisy places.
+
+## Hinglish, fair scoring (19 Dec)
+The old Hinglish WER (above 100 %) compared Devanagari output with Roman references. `benchmarks/hinglish_score.py` turns both sides into a rough sound key (Devanagari to Roman to consonant skeleton; "Jeevan" counts as "G1") and scores that. Same 20 real recordings (`audio_real_17dec_preroll450`), no new audio run.
+
+| Model (`-l hi`) | Plain WER | Sound-key WER |
+|---|---|---|
+| large-v3-turbo | 157.6 % | **18.4 %** |
+| small | 166.9 % | 49.8 % |
+| base | 81.9 % | 70.6 % |
+
+`-l en` stays at 92-95 % for every model (it translates instead of writing Hindi words). **Reading it:** large-v3-turbo with `-l hi` hears Hinglish well. The score is lenient (forgives spelling and vowels), so treat 18 % as a best case, not a meaning check. Next: check speed on a Pi 5; the small model is the fallback.
+
+## "Hey G1" phrase check, real voice (19 Dec, Karan, MacBook mic)
+`benchmarks/wake_phrase_real.py`, recordings in `out/wake_phrase/`, raw data `benchmarks/results/wake_phrase_real.json`. Same path the robot uses (small.en with a "Hey G1" prompt, then `is_wake_phrase`).
+- **Hits: 25/25.** Normal 8/8, fast 4/4, quiet 4/4, 1.5 m away 4/4, name only 2/2, Indian accent 3/3.
+- **False wakes: 2/13, but only one is real.** "Hey Jeevan" was heard as "Hey G1" and woke it (a real weak spot: same sound). The other, "Hello G1 robot is nice", contains the name, so it was a bad test sentence, not a failure.
+- Hey Jarvis, Hey Siri, Hey Google, normal sentences, "Give me one minute", "G12" did not wake it.
+- Limits: one speaker, quiet room, 13 negatives only. Other voices and TV audio are still untested with this phrase check.
+
+## Reply speed, live (19 Dec, Karan, MacBook mic/speakers, 50 cm, `05_offline_assistant.py --lang en-fast`)
+Time from the end of your sentence to the first sound of the answer (speech-to-text already finished while you spoke, so it waited 0.00 s every turn).
+| Question | AI first sentence | First sound |
+|---|---|---|
+| What is your name? | 0.25 s | 0.57 s |
+| Tell me a short joke. | 0.28 s | 0.75 s |
+| What is 2 + 2? | 0.24 s | 0.54 s |
+| Turn on the light. | 0.36 s | 0.92 s |
+| How are you today? | 0.31 s | 0.65 s |
+| Move forward two steps. | 1.02 s | 1.36 s |
+| "Okay, done off" (meant "turn off") | 0.62 s | 1.10 s |
+Median **0.75 s**, 5 of 7 under 1 s. Voice start adds about 0.3-0.5 s after the AI's first sentence. The slow turns are the ones where the AI starts with a long sentence.
+Notes: voice level was -40 to -43 dBFS (quiet; the tool wants about -25), "turn off" was heard as "done off" so it did not switch off (one miss), and the AI answers commands such as "turn on the light" / "move forward" as chat ("I'm not a physical device"); that needs Tarun's tool-calling with the command whitelist. Only English fast mode (small.en) was tested.
+
+## Reply speed and answer quality, default English and Hindi (19 Dec, live, Karan, MacBook, ~30 cm)
+**English default (`--lang en`, large-v3-turbo):** first sound 0.64, 1.12, 0.62, 0.54, 0.95, 1.70 s. Median **0.80 s**, 4 of 6 under 1 s. "Turn on the light" was cut to "Turn on the" (recording ended early). "Turn off" worked.
+**Hindi (`--lang hi`, large-v3-turbo):** 12 turns, first sound 0.87, 1.00, 1.01, 0.85, 0.82, 1.60, 1.43, 1.45, 1.24, 1.10, 1.28, 1.21 s. Median **1.16 s**, 3 of 12 under 1 s. The AI's first sentence took 0.45-1.29 s; the voice adds 0.3-0.5 s. Longer or maths questions were slowest.
+**Hindi speech-to-text was mostly right** (one small slip: "छोट अस" for "छोटा सा"; "रुको" was heard as "रुको बनाट", which is not the sleep phrase, so it did not sleep).
+**The answers were wrong, and that is the AI, not the voice:** "2+2" gave "तीन" (3) once, "5+6" gave 7, "6 जोड़ो" gave "6 ही", "5+6" again gave "5+5=10". The jokes made no sense. "Move forward two steps" and "How are you" got robot-disclaimer chat. The weather question was correctly refused.
+Cause: a small local 3B model (Llama 3.2 3B, 4-bit) is weak at Hindi and arithmetic. Options: rules for maths/time/name/commands (exact and faster), or an online brain (needs keys, Tarun's side).

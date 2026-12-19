@@ -162,11 +162,40 @@ def ensure_llama():
     raise RuntimeError("llama server did not start")
 
 # ---- speech to text ---------------------------------------------------------
-def stt(samples, lang="en", prompt=None):
-    d = {"response_format": "json", "language": lang, "temperature": "0.0"}
+def _post_stt(samples, lang, prompt=None):
+    """One whisper request. Returns (text, mean avg_logprob of the segments, language Whisper heard): the logprob is how sure Whisper is."""
+    d = {"response_format": "verbose_json", "language": lang, "temperature": "0.0"}
     if prompt: d["prompt"] = prompt
     r = requests.post(f"http://127.0.0.1:{PORTS['whisper']}/inference", files={"file": ("a.wav", wav_bytes(samples), "audio/wav")}, data=d, timeout=120)
-    r.raise_for_status(); text = r.json().get("text", "").strip()
+    r.raise_for_status(); j = r.json(); seg = j.get("segments") or [{}]
+    return j.get("text", "").strip(), sum(s_.get("avg_logprob", 0.0) for s_ in seg)/len(seg), j.get("language", "")
+
+def _script(t):
+    if any("ऀ" <= c <= "ॿ" for c in t): return "deva"
+    return "latin" if any(c.isascii() and c.isalpha() for c in t) else "other"
+
+def _stt_auto(samples):
+    """English or Hindi, whichever the person speaks. Measured 19 Dec: Whisper's own language detection calls Indian-accented Hindi Urdu, English, Chinese..., and
+    background talk in other languages (Spanish, Italian) came out as Hindi gibberish that the robot then answered.
+    Pass 1 = auto. It is accepted at once if it is Devanagari, or clear English (detected English, logprob >= -0.35). Otherwise a second pass forced to Hindi runs.
+    Candidates: English (only if Whisper detected English, logprob >= -0.75) and Hindi (Devanagari, logprob >= -0.35); Hindi wins over English only if clearly more
+    confident (+0.3). Nothing credible -> '' (treated as noise, no reply). A spoken lock ('speak Hindi') skips all this. The second pass costs about +1.2 s, so it runs only when needed."""
+    import rules; L = rules.LANG
+    if L["mode"] in ("hi", "en"): return _post_stt(samples, L["mode"])[0]
+    a_t, a_lp, a_l = _post_stt(samples, "auto"); sa = _script(a_t); bias = 0.1 if L["last"] == "hi" else 0.0
+    if (sa == "deva" and a_lp >= -0.35) or (sa == "latin" and a_l == "english" and a_lp >= -0.35 and not bias):
+        L["last"] = "hi" if sa == "deva" else "en"; return a_t
+    h_t, h_lp, _ = _post_stt(samples, "hi")
+    en = (a_lp, a_t, "en") if (sa == "latin" and a_l == "english" and a_lp >= -0.75) else None
+    hi = (h_lp, h_t, "hi") if (_script(h_t) == "deva" and h_lp >= -0.35) else ((a_lp, a_t, "hi") if (sa == "deva" and a_lp >= -0.35) else None)
+    if en and hi: pick = hi if hi[0] + bias > en[0] + 0.3 else en
+    else: pick = en or hi
+    if not pick: return ""
+    L["last"] = pick[2]; return pick[1]
+
+def stt(samples, lang="en", prompt=None):
+    if lang == "auto": return _stt_auto(samples)
+    text = _post_stt(samples, lang, prompt)[0]
     return "" if (lang == "en" and is_prompt_echo(text)) else text
 
 # ---- AI brain (any OpenAI-style chat API: AskG1, a cloud model, or local llama.cpp) ----
@@ -176,6 +205,9 @@ SYSTEM = ("You are G1, a friendly helper robot. You hear people through a microp
           "No lists, no markdown, no emoji. If the person speaks English, reply in English. If the person speaks Hindi or Hinglish, reply in natural, simple spoken Hindi written in Devanagari script (even if they wrote in Roman letters), never in Roman letters.")
 
 def lang_hint(text):
+    import rules
+    if rules.LANG["mode"] == "hi": return " Reply now in simple spoken Hindi written in Devanagari script only. Do not use Roman letters."
+    if rules.LANG["mode"] == "en": return " Reply now in English only."
     """One line added to the system prompt for this turn, chosen from the script the person was transcribed in: Devanagari -> Hindi in Devanagari, otherwise English.
     (The 3B model on its own answered English in Roman-letter Hinglish, which no voice can read properly.)"""
     if any("ऀ" <= ch <= "ॿ" for ch in text): return " Reply now in simple spoken Hindi written in Devanagari script only. Do not use Roman letters."
@@ -187,7 +219,20 @@ def trim_to_sentence(text):
     m = list(re.finditer(r"[.!?।](?=\s|$)", text))
     return text[:m[-1].end()].strip() if m else text
 
+def _rule(history, text):
+    """Rules layer (rules.py): exact answers for maths, time/date, name, jokes, light/nod commands; refuses movement; language switch. Returns the sentences, or None to let the AI answer."""
+    import rules
+    r = rules.answer(text)
+    if not r: return None
+    sentences, cmd = r; rules.LAST_COMMAND["cmd"] = cmd
+    if cmd: print(f"   [command: {cmd['cmd']} approved (common/commands.yaml)]")
+    print("   [answered by rules, not the AI]")
+    history += [{"role": "user", "content": text}, {"role": "assistant", "content": " ".join(sentences)}]
+    return sentences
+
 def ask(history, text, mode="local"):
+    ruled = _rule(history, text)
+    if ruled: return " ".join(ruled)
     if mode == "askg1":
         base, key, model = os.environ["ASKG1_BASE_URL"].rstrip("/"), os.environ["ASKG1_API_KEY"], os.environ.get("ASKG1_MODEL", "g1-chat")
         url, headers = f"{base}/v1/chat/completions", {"authorization": f"Bearer {key}"}
@@ -205,6 +250,9 @@ def ask_stream(history, text, mode="local", should_stop=lambda: False, min_words
     instead of after the whole answer. Very short pieces are joined to the next sentence (min_words) so the voice is not choppy. A sentence cut off by the token limit is dropped.
     The history gets only what was yielded. Stop early with should_stop() or by closing the generator (closes the connection to the model)."""
     import json as _json, re
+    ruled = _rule(history, text)
+    if ruled:
+        yield from ruled; return
     if mode == "askg1":
         base, key, model = os.environ["ASKG1_BASE_URL"].rstrip("/"), os.environ["ASKG1_API_KEY"], os.environ.get("ASKG1_MODEL", "g1-chat")
         url, headers = f"{base}/v1/chat/completions", {"authorization": f"Bearer {key}"}
@@ -278,6 +326,7 @@ BARGE = {"margin": 1.25, "floor": 100.0, "n_cand": 2, "confirm": 2, "noise_mult"
 def tts_stream(text, lang="en"):
     """Yields the voice of `text` as int16 chunks at 24 kHz, as they are made: Maya 2 streams 240 ms chunks (first sound ~0.35 s on the M4). Other voices yield the whole sentence at once."""
     from scipy.signal import resample_poly
+    import rules; text = rules.speakable(text, lang)
     if PROFILE != "pi" and not os.environ.get("G1_TTS") and _up(f"http://127.0.0.1:{MAYA_PORT}/health"):
         got = False
         try:
@@ -504,6 +553,7 @@ def _tts_cloud(text, lang):
 
 def tts(text, lang="en"):
     """Returns (int16 samples, sample rate). Kokoro-82M (24 kHz) is far more natural than Piper; Hindi must be written in Devanagari for it."""
+    import rules; text = rules.speakable(text, lang)
     c = _tts_maya(text, lang) or _tts_cloud(text, lang)
     if c is not None: return c
     if USE_KOKORO and (KOKORO_DIR/"kokoro-v1.0.onnx").exists():

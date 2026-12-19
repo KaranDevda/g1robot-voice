@@ -18,13 +18,14 @@ _Updated 18 Dec. Target hardware: Raspberry Pi 6/8 GB (no Jetson)._
 | Item | Status |
 |---|---|
 | Streaming voice (Maya 2, Hindi + English) | Done on Mac: first chunk ~0.35 s, no gaps |
-| Wake phrase "Hey G1" | Done (text check, simulated voice; not a trained model) |
-| Reply language matches spoken language | Done |
-| Speed, last word to first sound (Mac) | 1.4-1.7 s. Under 1 s: **not done** |
+| Wake phrase "Hey G1" | Done, real voice (19 Dec): 25/25 hits (normal, fast, quiet, 1.5 m away, name only, Indian accent), 0 false wakes on look-alikes (Jarvis, Siri, Google) and normal speech. Weak spot: "Hey Jeevan" wakes it (sounds the same). Phrase check on text, not a trained model; Karan's voice only |
+| Reply language matches spoken language | Rebuilt 19 Dec after a live test failed (Hindi answered in English/Urdu): two-pass speech-to-text (auto, then Hindi when unsure), voice lock ("speak Hindi" / "speak English" / "automatic"), noise rejection. Offline check on real recordings: English 20/20, Hindi 18/20. Slower when it needs the second pass (~+1.2 s) |
+| Rules layer (`rules.py`, `tests/test_rules.py`) | Done 19 Dec: exact answers for maths, time/date, name, how are you, jokes, weather (no internet), light on/off, nod; movement refused (not on whitelist); English and Hindi; 28 checks pass. Live check done for English; Hindi live check pending |
+| Speed, last word to first sound (Mac, live, 19 Dec) | English fast (small.en): median **0.75 s**, 5/7 under 1 s. English default (large-v3-turbo): median **0.80 s**, 4/6 under 1 s. Hindi: median **1.16 s**, 3/12 under 1 s (0.82-1.60 s). Under 1 s reached for English only, not every turn; Hindi not reached |
 | Barge-in on laptop speaker | **Not reliable** (echo). Needs headset or hardware echo cancellation; never confirmed with a real voice |
 | Pi profile (small models, ~3 GB RAM) | Written and benchmarked on Mac CPU; est. 2.6-3 s on Pi 5; **not run on a Pi** |
-| Hinglish speech-to-text | Not done |
-| Precise answers | Not done (small local AI; needs online brain) |
+| Hinglish speech-to-text | Fair score done (19 Dec, `benchmarks/hinglish_score.py`): large-v3-turbo `-l hi` **18.4 %**, small 49.8 %, base 70.6 %. Usable with large-v3-turbo; Pi speed untested (0.8 RTF on Mac) |
+| Precise answers | Not done. Hindi test 19 Dec: speech-to-text mostly right, but the local 3B AI gave wrong answers (2+2=3, 5+6=7, nonsense jokes, commands answered as chat). Needs rules for maths/commands or an online brain |
 | Real-voice accuracy check | Not done (needs Karan's logs) |
 
 Pi / ESP32 steps wait for hardware.
