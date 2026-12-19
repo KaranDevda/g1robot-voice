@@ -41,3 +41,8 @@ Pi / ESP32 steps wait for hardware.
 - Voice, vision (camera) and the brain share the one Pi 4: RAM 8 GB is enough, CPU is the limit. Run only small models on it (whisper tiny/base or small, Piper voice, 1B AI).
 - ESP32-S3 = microphone/speaker front end (V09) sending 16 kHz audio to the Pi. Pico 2 W and Arduino = actuators/sensors (LED, servo) behind the approved command list.
 - Speaker verification uses PyTorch (heavy for a Pi 4): switch to a small ONNX speaker model before moving to the Pi.
+
+## 19 Dec, night: barge-in on the MacBook speakers (tested, does not work reliably)
+- Clean voice playback works (0 underruns). Barge-in with the robot's own voice in the same room: an echo canceller (`aec.py`, numpy) removes only about 6 dB on this MacBook (speaker/mic path is not linear enough), and the speaker check cannot separate Karan from the robot's own echo (robot alone scored up to 0.59, Karan 0.58-0.63): `tests/test_barge.py` showed a false self-interruption.
+- So: barge-in is **off on the MacBook speakers** and **on with earbuds/headset** (no echo into the mic). The earbuds path is built (`_speak_plain(barge=True)`) but **not tested with real earbuds yet**.
+- Removed the 4 s noise at start-up (echo training); it was not helping.
