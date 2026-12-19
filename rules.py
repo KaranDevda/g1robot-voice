@@ -104,7 +104,7 @@ def _time_date(text, now=None):
     if ask_time:
         h, m = now.hour, now.minute; h12 = h % 12 or 12
         if hi: return ([f"अभी {_HI[h12]} बजे हैं।" if m == 0 else f"अभी {_HI[h12]} बजकर {_HI[m]} मिनट हुए हैं।"], None)
-        return ([f"It is {h12}:{m:02d} {'AM' if h < 12 else 'PM'}."], None)
+        return ([f"It is {h12}:{m:02d} {'AM' if h < 12 else 'PM'} right now."], None)
     return None
 
 # ---- small talk --------------------------------------------------------------------------------
@@ -114,11 +114,11 @@ _JOKES_HI = ["रोबोट ने डॉक्टर से कहा, मु
              "एक आदमी ने दुकानदार से पूछा, भैया, क्या यह घड़ी सही समय बताती है? दुकानदार बोला, जी हाँ, दिन में दो बार बिल्कुल सही!"]
 def _language(text):
     t = _norm(text)
-    if re.search(r"\b(speak|talk|reply|answer|respond|say it)\b.*\bhindi\b|\bin hindi\b|\bhindi (please|mein|me)\b|हिंदी में|हिन्दी में|हिंदी बोलो|हिंदी बोल", t):
+    if re.search(r"\b(speak|talk|reply|answer|respond|say it)\b.*\bhindi\b|\bin hindi\b|\bhindi (please|mein|me)\b|हिंदी में|हिन्दी में|हिंदी बोलो|हिंदी बोल|स्पीक हिंदी|स्पीक हिन्दी|हिंदी बोलना", t):
         LANG["mode"] = "hi"; return (["ठीक है, अब मैं हिंदी में बात करूँगा।"], None)
-    if re.search(r"\b(speak|talk|reply|answer|respond)\b.*\benglish\b|\bin english\b|अंग्रेज़ी में|अंग्रेजी में|इंग्लिश में|अंग्रेजी बोलो|इंग्लिश बोलो", t):
+    if re.search(r"\b(speak|talk|reply|answer|respond)\b.*\benglish\b|\bin english\b|अंग्रेज़ी में|अंग्रेजी में|इंग्लिश में|अंग्रेजी बोलो|इंग्लिश बोलो|स्पीक इंग्लिश|स्पीक अंग्रेजी|इंग्लिश में बोलना", t):
         LANG["mode"] = "en"; return (["Okay, I will speak English."], None)
-    if re.search(r"\b(auto|automatic|any language|both languages|my language|follow my language)\b|अपने आप|दोनों भाषा|ऑटो", t):
+    if re.search(r"\b(auto|automatic|any language|both languages|my language|follow my language)\b|अपने आप|दोनों भाषा|ऑटो|अटो|ऑटोमैटिक|अटोमाटिक|अटोमैटिक|ऑटोमेटिक", t):
         LANG["mode"] = "auto"; return (["Okay, I will follow the language you speak." if not _is_hi(text) else "ठीक है, आप जिस भाषा में बोलेंगे मैं उसी में जवाब दूँगा।"], None)
     return None
 

@@ -33,7 +33,7 @@ Pi / ESP32 steps wait for hardware.
 ## 19 Dec, evening
 | Item | Status |
 |---|---|
-| Only my voice (speaker verification) | Built: `speaker.py`, `scripts/enroll_voice.py` (resemblyzer). Voiceprint from 158 of Karan's clips. Against 72 synthetic voices: Karan lowest score 0.61, others highest 0.56, threshold set to 0.62. **Real other people not tested yet.** On by default in demo 05 (`--anyone` turns it off). The voiceprint file is not committed |
+| Only my voice (speaker verification) | Built: `speaker.py` (small ONNX model, 5.7 MB, onnxruntime only, **no PyTorch, 12 ms per check on the Mac**, ready for the Pi 4), `scripts/enroll_voice.py`; the one-time export is `scripts/export_speaker_onnx.py`; ONNX output matches the torch model (cosine 0.97-0.999). Voiceprint from 158 of Karan's clips. Against 72 synthetic voices: Karan lowest score 0.60, others highest 0.58, threshold 0.62 (Karan rejected 0.6 %, 60/60 real clips accepted in `tests/test_speaker.py`). **Real other people not tested yet.** On by default in demo 05 (`--anyone` turns it off). The voiceprint file is not committed |
 | Cloud brain (accurate answers) | Built: `--brain cloud` (Claude via ANTHROPIC_API_KEY, falls back to local). Parser checked with a fake server (`tests/test_cloud_stream.py`). **Not tested against the real API: no key yet.** Questions leave the machine in this mode |
 
 ## Hardware confirmed 19 Dec: Pi 4 (8 GB), ESP32-S3, camera, Pico 2 W, Arduino
