@@ -15,7 +15,8 @@ from g1voice import _up, _ECHO, wait_for_wake_phrase, calibrate_delay, _REC, war
 IDLE_S = 30
 SIL_MS = 450   # end-of-speech wait: this is part of the delay you FEEL (0.45 s); 800 cut nobody off less but felt slow. A sentence that ends in 'the/and/to...' is joined with the next part
 SLEEP = ("stop", "sleep", "go to sleep", "goodbye", "good bye", "bye", "that's all", "thats all", "that is all", "never mind", "nevermind", "be quiet",
-         "रुको", "रुक जाओ", "सो जाओ", "अलविदा", "बस करो", "बस इतना ही", "चुप हो जाओ")
+         "ruko", "ruk jao", "so jao", "chup raho", "bas karo", "alvida", "good night", "गुड नाइट", "शुभ रात्रि", "बाय", "बाय बाय", "स्लीप", "गो टू स्लीप",   # Hinglish and how Whisper writes English words in Devanagari
+         "रुको", "रुक जाओ", "रुक जाइए", "रुकिए", "सो जाओ", "सो जा", "सोजा", "सो जाइए", "सो जाइये", "अलविदा", "बस करो", "बस कीजिए", "बस इतना ही", "बस हो गया", "बस काफी है", "चुप हो जाओ", "चुप रहो", "चुप हो जाइए", "ठीक है बस")
 OFF = ("turn off", "switch off", "shut down", "shutdown", "power off", "exit", "बंद कर दो", "बंद हो जाओ", "शट डाउन", "स्विच ऑफ", "टर्न ऑफ", "टर्न आफ", "तरन अफ", "टर्नऑफ", "टर्न अफ", "तर्न ऑफ")
 SAY = {"en": {"yes": "Yes?", "sleep": "Okay, going to sleep.", "idle": "Going to sleep.", "off": "Switching off. Goodbye."},
        "hi": {"yes": "जी?", "sleep": "ठीक है, मैं सोने जा रहा हूँ।", "idle": "मैं सोने जा रहा हूँ।", "off": "बंद कर रहा हूँ। अलविदा।"}}
@@ -28,7 +29,7 @@ def timed(gen, t0):
         yield s
 
 INTERRUPT_WORDS = {"hey", "ok", "okay", "no", "please", "g1", "ji", "stop", "wait", "hold", "on", "it", "one", "second", "just", "a", "pause", "enough", "quiet", "ruko", "plz", "oh", "uh", "um", "sorry",
-                   "जी", "हाँ", "हां", "अरे", "रुको", "रुकिए", "ठहरो", "ठहरिए", "बस", "चुप", "एक", "मिनट", "सेकंड", "प्लीज़", "प्लीज", "सुनो", "ओके"}
+                   "जी", "हाँ", "हां", "अरे", "रुको", "रुकिए", "ठहरो", "ठहरिए", "बस", "चुप", "एक", "मिनट", "सेकंड", "प्लीज़", "प्लीज", "सुनो", "ओके", "ज़रा", "जरा", "ज़रा-सा", "रुकना", "थोड़ा", "ठहर", "ठहर जाओ"}
 def interrupt_only(text):
     """True when the sentence is only 'stop / wait / hold on' style words (said while cutting in): it is the interruption itself, not a new question."""
     w = re.sub(r"[^\w\s\u0900-\u0963\u0966-\u097f]", " ", text.lower()).split()
@@ -50,7 +51,7 @@ if __name__ == "__main__":
     ap.add_argument("--profile", choices=["mac", "pi"], default="mac", help="pi = small CPU-only models for a Raspberry Pi 5 (6-8 GB)"); ap.add_argument("--mic", default="", help="part of the name of the microphone to use, e.g. --mic MacBook (the BEST setup for barge-in: laptop mic + earbuds as --speaker Boat)")
     ap.add_argument("--echo-cancel", action=argparse.BooleanOptionalAction, default=None, help="laptop speakers: use macOS echo cancellation for the microphone (default ON on a Mac with built-in speakers)"); ap.add_argument("--speaker", default="", help="part of the name of the speaker to use, e.g. --speaker Boat")
     ap.add_argument("--brain", choices=["auto", "local", "cloud"], default="auto", help="cloud = Claude (needs ANTHROPIC_API_KEY and internet; questions leave this machine; falls back to local); local = offline 3B model; auto = cloud if a key is set")
-    ap.add_argument("--anyone", action="store_true", help="let any voice wake and talk to the robot (default: only the enrolled voice, see scripts/enroll_voice.py)")
+    ap.add_argument("--lead-in", action=argparse.BooleanOptionalAction, default=True, help="open questions: say a short lead-in (Hmm. / Okay. / ठीक है।) at once while the answer is prepared; the printed times say when the real answer starts"); ap.add_argument("--anyone", action="store_true", help="let any voice wake and talk to the robot (default: only the enrolled voice, see scripts/enroll_voice.py)")
     ap.add_argument("--device", default="", help="part of the name of the mic AND speaker to use, e.g. --device MacBook (default: the Mac's current default devices, which may be Bluetooth earbuds)"); args = ap.parse_args()
     if args.device or args.mic or args.speaker:   # pick mic and speaker by name, without changing the Mac's own settings
         ds = sd.query_devices(); find = lambda ch, name: next((i for i, d in enumerate(ds) if name.lower() in d["name"].lower() and d[ch] > 0), None)
@@ -97,7 +98,7 @@ if __name__ == "__main__":
             hist, prefix, just_interrupted = [], None, False
             say("yes"); print("Awake. Talk to me. Say 'stop' or 'sleep' to sleep, 'turn off' to quit.")
             while True:
-                audio = record_until_silence(max_s=IDLE_S+15, start_timeout_s=IDLE_S, prefix=prefix, silence_ms=SIL_MS, early_ms=200, early_fn=lambda a: stt(a, wlang)); prefix = None
+                audio = record_until_silence(max_s=IDLE_S+15, start_timeout_s=IDLE_S, prefix=prefix, silence_ms=SIL_MS, early_ms=120, early_fn=lambda a: stt(a, wlang)); prefix = None
                 if audio is None: print(f"({IDLE_S} s without speech; loudest sound the mic gave me: {_REC['max_db']:.0f} dBFS, normal quiet room is about -50, your voice about -25) going to sleep"); say("idle"); break
                 if mine_talk is not None:
                     ok, sc = mine_talk(audio)
@@ -114,8 +115,10 @@ if __name__ == "__main__":
                 if what == "off": say("off"); print("Switched off. Microphone closed."); raise SystemExit
                 if what == "sleep": say("sleep"); break
                 ev = threading.Event()   # speaks sentence by sentence while the AI is still writing; an interruption stops both
-                done, pre, first, spoken = speak_stream(timed(ask_stream(hist, text, brain, should_stop=ev.is_set), t_end), barge_in=args.barge_in, t_start=t_end, stop=ev)
-                print(f"G1:  {spoken}"); n_st, ms_st = _ECHO.get("stalls", (0, 0)); print(f"   [voice gaps: {n_st}, longest {ms_st} ms]"); print(f"   [last word -> first sound: {first+SIL_MS/1000:.2f}s  (= {SIL_MS/1000:.2f}s end-of-speech wait + {first:.2f}s thinking and starting to speak)]" if first else "   [no reply]")
+                import rules
+                lead = pick_filler(text) if (args.lead_in and not rules.would_answer(text)) else None      # open question: a short spoken lead-in covers the AI's thinking time
+                done, pre, first, spoken = speak_stream(timed(ask_stream(hist, text, brain, should_stop=ev.is_set), t_end), barge_in=args.barge_in, t_start=t_end, stop=ev, lead=lead)
+                print(f"G1:  {spoken}"); n_st, ms_st = _ECHO.get("stalls", (0, 0)); print(f"   [voice gaps: {n_st}, longest {ms_st} ms]"); print((f"   [last word -> first sound: {first+SIL_MS/1000:.2f}s  (= {SIL_MS/1000:.2f}s end-of-speech wait + {first:.2f}s thinking and starting to speak)]" + (f"  [lead-in; the real answer starts at about {max(_ECHO['content_ready']-t_end+SIL_MS/1000, first+SIL_MS/1000+(len(lead)/24000+0.08)) :.2f}s]" if lead is not None and _ECHO.get("content_ready") else "")) if first else "   [no reply]")
                 just_interrupted = bool(done)
                 if done: prefix = pre; print(f"   (interrupted: listening; stopped after {_ECHO.get('stop_ms', 0)} ms of your voice)"); print(f"   debug: {_ECHO.get('dbg')}")
                 print("   listening...")

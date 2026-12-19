@@ -264,6 +264,15 @@ def lang_hint(text):
     if any("ऀ" <= ch <= "ॿ" for ch in text): return " Reply now in simple spoken Hindi written in Devanagari script only. Do not use Roman letters."
     return " Reply now in English only."
 
+HI_SHOTS = [{"role": "user", "content": "भारत की राजधानी क्या है?"},
+            {"role": "assistant", "content": "भारत की राजधानी नई दिल्ली है। यह देश का राजनीतिक केंद्र है, यहीं संसद भवन और राष्ट्रपति भवन भी हैं। अगर आप चाहें तो मैं दिल्ली के बारे में और बता सकता हूँ।"},
+            {"role": "user", "content": "पानी का रासायनिक सूत्र क्या है?"},
+            {"role": "assistant", "content": "पानी का रासायनिक सूत्र एच टू ओ है, यानी दो हाइड्रोजन और एक ऑक्सीजन के अणु मिलकर पानी बनाते हैं। पानी बर्फ़, तरल और भाप, तीनों रूपों में मिलता है।"}]
+HI_RULE = " हिंदी के जवाब में: सिर्फ़ देवनागरी में लिखो, उर्दू या अंग्रेज़ी के शब्द मत मिलाओ, तथ्य सही और पक्के बताओ, और अगर जवाब पक्का न पता हो तो साफ़ कहो 'मुझे इसका पक्का जवाब नहीं पता'। अंदाज़े से कुछ मत बनाओ।"
+def hindi_context(text):
+    """For Hindi questions the small local model gets a stricter Hindi rule and two short worked examples (it mixed in Urdu/English and invented facts without them)."""
+    return (HI_SHOTS, HI_RULE) if lang_hint(text).startswith(" Reply now in simple spoken Hindi") else ([], "")
+
 def trim_to_sentence(text):
     """Cuts text that was stopped by the token limit back to its last complete sentence (. ! ? or the Hindi danda). Unchanged if it has no full sentence."""
     import re
@@ -289,7 +298,8 @@ def ask(history, text, mode="local"):
         url, headers = f"{base}/v1/chat/completions", {"authorization": f"Bearer {key}"}
     else:
         url, headers, model = f"http://127.0.0.1:{PORTS['llama']}/v1/chat/completions", {}, "local"
-    msgs = [{"role": "system", "content": SYSTEM + lang_hint(text)}] + history[-10:] + [{"role": "user", "content": text + " (" + lang_hint(text).strip() + ")"}]   # the reminder sits in the user turn too: the 3B model follows it better than the system prompt, and no longer answers English in Hindi after a Hindi turn
+    shots, hrule = hindi_context(text)
+    msgs = [{"role": "system", "content": SYSTEM + lang_hint(text) + hrule}] + shots + history[-10:] + [{"role": "user", "content": text + " (" + lang_hint(text).strip() + ")"}]   # the reminder sits in the user turn too: the 3B model follows it better than the system prompt, and no longer answers English in Hindi after a Hindi turn
     
     r = requests.post(url, headers=headers, json={"model": model, "messages": msgs, "max_tokens": 120, "temperature": 0.5}, timeout=60)
     r.raise_for_status(); ch = r.json()["choices"][0]; reply = ch["message"]["content"].strip()
@@ -330,11 +340,12 @@ def ask_stream(history, text, mode="local", should_stop=lambda: False, min_words
         url, headers = f"{base}/v1/chat/completions", {"authorization": f"Bearer {key}"}
     else:
         url, headers, model = f"http://127.0.0.1:{PORTS['llama']}/v1/chat/completions", {}, "local"
-    msgs = [{"role": "system", "content": SYSTEM + lang_hint(text)}] + history[-10:] + [{"role": "user", "content": text + " (" + lang_hint(text).strip() + ")"}]   # the reminder sits in the user turn too: the 3B model follows it better than the system prompt, and no longer answers English in Hindi after a Hindi turn
+    shots, hrule = hindi_context(text)
+    msgs = [{"role": "system", "content": SYSTEM + lang_hint(text) + hrule}] + shots + history[-10:] + [{"role": "user", "content": text + " (" + lang_hint(text).strip() + ")"}]   # the reminder sits in the user turn too: the 3B model follows it better than the system prompt, and no longer answers English in Hindi after a Hindi turn
     
     r = _cloud_open(history, text) if mode == "cloud" else None; cloud = r is not None
     if r is None:
-        r = requests.post(url, headers=headers, json={"model": model, "messages": msgs, "max_tokens": 320, "temperature": 0.6, "stream": True}, timeout=60, stream=True)
+        r = requests.post(url, headers=headers, json={"model": model, "messages": msgs, "max_tokens": 320, "temperature": 0.3 if shots else 0.6, "stream": True}, timeout=60, stream=True)
         r.raise_for_status()
     buf, said, finish = "", [], None
     end = re.compile(r"[.!?।](?=\s)")
@@ -544,12 +555,12 @@ def _speak_duck(sentences, t_start, stop, listen):
     if err and not spoken: raise err[0]
     return interrupted, prefix, first, " ".join(spoken)
 
-def speak_stream(sentences, barge_in=False, t_start=None, stop=None):
+def speak_stream(sentences, barge_in=False, t_start=None, stop=None, lead=None):
     """Speaks sentences as they arrive (voice streams while it is made; the next sentence is prepared while the last one plays).
     barge_in=True also listens (echo-cancelled, and only YOUR voice counts, see speaker.py) and stops everything if you talk over it. Pass the same threading.Event as `stop` here and as
     should_stop=stop.is_set to ask_stream so an interruption also stops the model. Returns (interrupted, prefix, first_sound_seconds, spoken_text)."""
     import threading
-    return _speak_plain(sentences, t_start, stop or threading.Event(), barge=barge_in)
+    return _speak_plain(sentences, t_start, stop or threading.Event(), barge=barge_in, lead=lead)
 
 _AEC = {"ec": None}
 BARGE_TH = 0.42      # speaker match needed on the echo-cancelled mic to count as "you are talking over me" (0.62 to wake it; the cleaned, short clip scores a little lower)
@@ -564,7 +575,7 @@ def aec_train(seconds=4.0):
     _speak_plain(iter(["(training)"]), None, __import__("threading").Event(), barge=True, train=noise())
     ec = _AEC["ec"]; return ec.erle_db() if ec else 0.0
 
-def _speak_plain(sentences, t_start, stop, barge=False, train=None, prebuffer_s=0.12):
+def _speak_plain(sentences, t_start, stop, barge=False, train=None, prebuffer_s=0.12, lead=None):
     """Clean playback on its own audio callback (100 ms device buffer), so the voice does not crackle or stutter.
     With barge=True a second thread listens to the microphone: the robot's own voice is subtracted (aec.py), and when what is left is speech AND matches YOUR voiceprint
     (speaker.py) the robot stops. The robot's echo can no longer cut it off (its voice does not match yours). The volume dips as soon as speech is seen, and comes back if it was not you.
@@ -578,11 +589,13 @@ def _speak_plain(sentences, t_start, stop, barge=False, train=None, prebuffer_s=
             if train is not None:
                 for ch in train: q.put(("pcm", ch))
             else:
+                if lead is not None: q.put(("pcm", lead)); q.put(("pcm", np.zeros(24000*8//100, np.int16)))       # spoken lead-in ('Hmm,') plays while the real answer is still being prepared
                 for sent in sentences:
                     if stop.is_set(): break
                     q.put(("sent", sent))
                     for ch in tts_stream(sent, guess_lang(sent)):
                         if stop.is_set(): break
+                        if "content_ready" not in st_: st_["content_ready"] = time.time()                       # first audio of the real answer exists
                         q.put(("pcm", ch))
                     q.put(("pcm", np.zeros(24000*25//100, np.int16)))     # 0.25 s pause after each sentence
         except Exception as ex: err.append(ex)
@@ -662,7 +675,7 @@ def _speak_plain(sentences, t_start, stop, barge=False, train=None, prebuffer_s=
         if mon_th is not None: mon_th.join(timeout=1.0)
         if err and not stop.is_set(): stop.set()
     first = (st_["first"] - t_start) if (st_["first"] and t_start is not None) else None
-    _ECHO["underruns"] = st_["under"]; _ECHO["mon_err"] = repr(err[:2]) if err else None
+    _ECHO["underruns"] = st_["under"]; _ECHO["content_ready"] = st_.get("content_ready"); _ECHO["mon_err"] = repr(err[:2]) if err else None
     if st_["interrupted"]: _ECHO["stop_ms"] = int(1000*(st_["t_int"] or 0)); _ECHO["dbg"] = f"AEC {(_AEC['ec'].erle_db() if _AEC['ec'] else 0):.0f} dB, voice match {_ECHO.get('barge_score')}"
     return st_["interrupted"], st_["prefix"], first, " ".join(spoken)
 
@@ -675,6 +688,19 @@ def is_wake_phrase(text):
     t = text.lower().strip()
     t = _re.sub(r"[^\w\sऀ-ॿ]", " ", t)
     return bool(_WAKE_LATIN.search(t) or _WAKE_DEVA.search(t) or _re.search(r"\bg1\b|\bg 1\b|\bji ?won\b|\bjee ?van\b|\bjeewan\b", t))
+
+def _wake_gate(audio, log=None):
+    """True = drop this segment (the trained wake-word model, models/wake_g1.npz, scores it below its threshold). No model file or G1_WAKE_MODEL=off: never drops."""
+    if os.environ.get("G1_WAKE_MODEL") == "off": return False
+    try:
+        import wake_g1
+        if not wake_g1.available(): return False
+        sc = wake_g1.score(audio); drop = sc < wake_g1.threshold()
+        if drop and log: log(f"(wake model: {sc:.2f} < {wake_g1.threshold():.2f}, ignored)")
+        return drop
+    except Exception as e:
+        if log: log(f"(wake model not used: {str(e)[:60]})")
+        return False
 
 def wait_for_wake_phrase(lang="en", max_phrase_s=2.5, log=None, verify=None):
     """Blocks until someone says 'Hey G1'. The microphone is open only inside this function. Speech segments (Silero) shorter than max_phrase_s are transcribed by the local
@@ -693,6 +719,7 @@ def wait_for_wake_phrase(lang="en", max_phrase_s=2.5, log=None, verify=None):
                 if quiet >= 12:                                   # 360 ms of quiet: the phrase is over
                     audio = np.concatenate(seg); seg, quiet = [], 0
                     if 0.25 < len(audio)/SR < max_phrase_s:
+                        if _wake_gate(audio, log): continue                            # the trained 'Hey G1' model says no: Whisper is not even run
                         text = stt(audio, "en", prompt="Hey G1.")      # always English for the wake phrase: language auto-detect heard 'Hey G1' as Spanish
                         if log: log(text)
                         if is_wake_phrase(text):
@@ -770,6 +797,23 @@ def tts(text, lang="en"):
     v = _voices[name]; chunks = list(v.synthesize(text))
     return np.concatenate([np.frombuffer(c.audio_int16_bytes, dtype=np.int16) for c in chunks]), chunks[0].sample_rate
 
+FILLERS = {"en": ["Hmm.", "Okay.", "Sure.", "Well."], "hi": ["हम्म।", "अच्छा।", "ठीक है।"]}   # short spoken lead-ins, made once at start-up (Maya) and played from memory in ~0.05 s
+_FILL = {"pcm": {}, "last": None}
+def make_fillers():
+    for lang, words_ in FILLERS.items():
+        for w in words_:
+            try:
+                a = np.concatenate(list(tts_stream(w, lang))); idx = np.where(np.abs(a) > 400)[0]
+                if len(idx): a = a[max(0, idx[0]-480):idx[-1]+960]           # cut the silence the voice adds before and after the word
+                if len(a): _FILL["pcm"][(lang, w)] = a
+            except Exception: pass
+def pick_filler(text):
+    """A lead-in in the language of the question, never the same twice in a row; None if none could be made."""
+    import random
+    lang = guess_lang(text); c = [k for k in _FILL["pcm"] if k[0] == lang and k != _FILL["last"]]
+    if not c: return None
+    k = random.choice(c); _FILL["last"] = k; return _FILL["pcm"][k]
+
 def warm_up():
     """Runs one tiny request through every model so the first real answer is not slow (models are loaded lazily and parts can be swapped out)."""
     try: stt(np.zeros(SR, np.int16), "en")
@@ -779,6 +823,7 @@ def warm_up():
     for t_, l_ in (("Hello.", "en"), ("नमस्ते।", "hi")):
         try: list(tts_stream(t_, l_))
         except Exception: pass
+    make_fillers()
 
 def guess_lang(text):
     return "hi" if any("ऀ" <= ch <= "ॿ" for ch in text) else "en"

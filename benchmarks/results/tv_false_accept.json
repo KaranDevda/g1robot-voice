@@ -1,0 +1,10 @@
+{
+ "minutes": 6.3,
+ "look_alikes_played": 15,
+ "speech_segments_transcribed": 53,
+ "text_check_would_wake": 1,
+ "of_those_speaker_check_accepted": 0,
+ "speaker_scores_of_text_accepts": [
+  0.55
+ ]
+}
