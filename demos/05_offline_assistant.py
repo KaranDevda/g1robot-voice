@@ -27,6 +27,13 @@ def timed(gen, t0):
         if first: print(f"   [model first sentence at {time.time()-t0:.2f}s after you stopped]"); first = False
         yield s
 
+INTERRUPT_WORDS = {"hey", "ok", "okay", "no", "please", "g1", "ji", "stop", "wait", "hold", "on", "it", "one", "second", "just", "a", "pause", "enough", "quiet", "ruko", "plz", "oh", "uh", "um", "sorry",
+                   "जी", "हाँ", "हां", "अरे", "रुको", "रुकिए", "ठहरो", "ठहरिए", "बस", "चुप", "एक", "मिनट", "सेकंड", "प्लीज़", "प्लीज", "सुनो", "ओके"}
+def interrupt_only(text):
+    """True when the sentence is only 'stop / wait / hold on' style words (said while cutting in): it is the interruption itself, not a new question."""
+    w = re.sub(r"[^\w\s\u0900-\u0963\u0966-\u097f]", " ", text.lower()).split()
+    return 0 < len(w) <= 8 and all(x in INTERRUPT_WORDS for x in w) and any(x in w for x in ("stop", "wait", "hold", "pause", "enough", "quiet", "ruko", "second", "रुको", "रुकिए", "ठहरो", "ठहरिए", "बस", "चुप", "मिनट", "सेकंड"))
+
 def words(t): return re.sub(r"[^\w\s'\u0900-\u0963\u0966-\u097f]", " ", t.lower()).split()   # keeps Devanagari vowel marks, drops the danda
 def intent(text):
     """'off' / 'sleep' / 'noise' (nothing real was said, e.g. [whoosh]) / 'chat'. Note: later 'stop' must also halt robot motion (the AI brain's job)."""
@@ -78,23 +85,27 @@ if __name__ == "__main__":
     import speaker; vp = None if args.anyone else speaker.load()
     if vp is not None: speaker.verify(np.zeros(SR, np.int16), vp); print(f"speaker check ON: only the enrolled voice can wake and talk to the robot (match threshold {speaker.threshold():.2f}; --anyone turns it off)")
     else: print("speaker check OFF: any voice can talk to the robot" + ("" if args.anyone else " (no voiceprint yet: run scripts/enroll_voice.py)"))
-    mine = (lambda a: speaker.verify(a, vp)) if vp is not None else None
+    mine = (lambda a: speaker.verify(a, vp)) if vp is not None else None                 # wake phrase: full threshold (0.62)
+    mine_talk = (lambda a: speaker.verify(a, vp, 0.55)) if vp is not None else None       # already awake and talking: a short clip scores a bit lower, so 0.55
     def wait_for_wake(): wait_for_wake_phrase(wlang, log=lambda tx: print(f"   (heard: {tx!r})"), verify=mine)   # only "Hey G1" wakes it; the mic is open only inside this call
     try:
         while True:
             print(f"\nSleeping [{args.lang}] (mic open for the wake word only). Say 'Hey G1'..."); wait_for_wake()
-            hist, prefix = [], None
+            hist, prefix, just_interrupted = [], None, False
             say("yes"); print("Awake. Talk to me. Say 'stop' or 'sleep' to sleep, 'turn off' to quit.")
             while True:
                 audio = record_until_silence(max_s=IDLE_S+15, start_timeout_s=IDLE_S, prefix=prefix, silence_ms=SIL_MS, early_ms=200, early_fn=lambda a: stt(a, wlang)); prefix = None
                 if audio is None: print(f"({IDLE_S} s without speech; loudest sound the mic gave me: {_REC['max_db']:.0f} dBFS, normal quiet room is about -50, your voice about -25) going to sleep"); say("idle"); break
-                if mine is not None:
-                    ok, sc = mine(audio)
+                if mine_talk is not None:
+                    ok, sc = mine_talk(audio)
                     if not ok: print(f"   (not your voice, ignored: voice match {sc:.2f})"); continue
                 n += 1; save_heard(audio, n); t_end = time.time(); early = _REC["early"]; text = early.result() if early is not None else stt(audio, wlang); print(f"You: {text}   [your voice level {level_db(audio):.0f} dBFS{' - TOO QUIET, speak louder or closer' if level_db(audio) < -42 else ''}; speech-to-text: {'was already done' if early is not None else ''} waited {time.time()-t_end:.2f}s]")
                 if args.lang in ("en", "en-fast", "auto") and re.search(r"\b(the|a|an|to|and|of|on|in|my|your|turn|then|please)\W*$", text.strip().lower()) and _REC.get("frag", 0) < 2:   # stopped mid-sentence ("Turn on the ..."): keep listening and join the next part
                     _REC["frag"] = _REC.get("frag", 0) + 1; prefix = audio; print("   (sentence not finished, listening on...)"); continue
                 _REC["frag"] = 0
+                if just_interrupted and interrupt_only(text):
+                    just_interrupted = False; print("   (you cut in: stopped talking, listening)"); continue          # 'Stop'/'Wait' after an interruption is just the interruption, not a new question and not 'go to sleep'
+                just_interrupted = False
                 what = intent(text)
                 if what == "noise": continue                       # nothing real was said: keep listening, no reply
                 if what == "off": say("off"); print("Switched off. Microphone closed."); raise SystemExit
@@ -102,6 +113,7 @@ if __name__ == "__main__":
                 ev = threading.Event()   # speaks sentence by sentence while the AI is still writing; an interruption stops both
                 done, pre, first, spoken = speak_stream(timed(ask_stream(hist, text, brain, should_stop=ev.is_set), t_end), barge_in=args.barge_in, t_start=t_end, stop=ev)
                 print(f"G1:  {spoken}"); n_st, ms_st = _ECHO.get("stalls", (0, 0)); print(f"   [voice gaps: {n_st}, longest {ms_st} ms]"); print(f"   [last word -> first sound: {first+SIL_MS/1000:.2f}s  (= {SIL_MS/1000:.2f}s end-of-speech wait + {first:.2f}s thinking and starting to speak)]" if first else "   [no reply]")
+                just_interrupted = bool(done)
                 if done: prefix = pre; print(f"   (interrupted: listening; stopped after {_ECHO.get('stop_ms', 0)} ms of your voice)"); print(f"   debug: {_ECHO.get('dbg')}")
                 time.sleep(0.3); print("   listening...")
     except KeyboardInterrupt: print("\nStopped. Microphone closed.")
