@@ -144,7 +144,7 @@ def ensure_whisper(model="small.en", lang="en"):
     if _up(url): return
     env = dict(os.environ, DYLD_LIBRARY_PATH=str(WHISPER_BIN))
     extra = ["--prompt", STT_PROMPT, "-bs", "5"] if model.endswith(".en") or lang == "en" else []   # the English hint would bias Hindi/auto towards English
-    subprocess.Popen([str(WHISPER_BIN/"whisper-server"), "-m", str(WHISPER_MODELS[model]), "--port", str(PORTS["whisper"]), "-l", lang, "-t", "4", "-nt", "-ac", "768"] + (["-ng"] if PROFILE == "pi" else []) + extra,   # -ac 768: only the first 15 s of audio window (utterances are <= 13 s): turbo 1.25 s -> 0.6 s, same words
+    subprocess.Popen([str(WHISPER_BIN/"whisper-server"), "-m", str(WHISPER_MODELS[model]), "--port", str(PORTS["whisper"]), "-l", lang, "-t", "4", "-nt", "-ac", "768", "-nf"] + (["-ng"] if PROFILE == "pi" else []) + extra,   # -ac 768: only the first 15 s of audio window (utterances are <= 13 s): turbo 1.25 s -> 0.6 s, same words
                      
                      env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     for _ in range(60):
@@ -238,7 +238,8 @@ def ask(history, text, mode="local"):
         url, headers = f"{base}/v1/chat/completions", {"authorization": f"Bearer {key}"}
     else:
         url, headers, model = f"http://127.0.0.1:{PORTS['llama']}/v1/chat/completions", {}, "local"
-    msgs = [{"role": "system", "content": SYSTEM + lang_hint(text)}] + history[-8:] + [{"role": "user", "content": text}]
+    msgs = [{"role": "system", "content": SYSTEM + lang_hint(text)}] + history[-8:] + [{"role": "user", "content": text + " (" + lang_hint(text).strip() + ")"}]   # the reminder sits in the user turn too: the 3B model follows it better than the system prompt, and no longer answers English in Hindi after a Hindi turn
+    
     r = requests.post(url, headers=headers, json={"model": model, "messages": msgs, "max_tokens": 120, "temperature": 0.5}, timeout=60)
     r.raise_for_status(); ch = r.json()["choices"][0]; reply = ch["message"]["content"].strip()
     if ch.get("finish_reason") == "length": reply = trim_to_sentence(reply)   # hit the 120-token limit: do not speak a sentence cut in half
@@ -258,7 +259,8 @@ def ask_stream(history, text, mode="local", should_stop=lambda: False, min_words
         url, headers = f"{base}/v1/chat/completions", {"authorization": f"Bearer {key}"}
     else:
         url, headers, model = f"http://127.0.0.1:{PORTS['llama']}/v1/chat/completions", {}, "local"
-    msgs = [{"role": "system", "content": SYSTEM + lang_hint(text)}] + history[-8:] + [{"role": "user", "content": text}]
+    msgs = [{"role": "system", "content": SYSTEM + lang_hint(text)}] + history[-8:] + [{"role": "user", "content": text + " (" + lang_hint(text).strip() + ")"}]   # the reminder sits in the user turn too: the 3B model follows it better than the system prompt, and no longer answers English in Hindi after a Hindi turn
+    
     r = requests.post(url, headers=headers, json={"model": model, "messages": msgs, "max_tokens": 260, "temperature": 0.5, "stream": True}, timeout=60, stream=True)
     r.raise_for_status(); buf, said, finish = "", [], None
     end = re.compile(r"[.!?।](?=\s)")
