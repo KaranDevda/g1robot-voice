@@ -552,7 +552,7 @@ def speak_stream(sentences, barge_in=False, t_start=None, stop=None):
     return _speak_plain(sentences, t_start, stop or threading.Event(), barge=barge_in)
 
 _AEC = {"ec": None}
-BARGE_TH = 0.55      # speaker match needed on the echo-cancelled mic to count as "you are talking over me" (0.62 to wake it; the cleaned, short clip scores a little lower)
+BARGE_TH = 0.42      # speaker match needed on the echo-cancelled mic to count as "you are talking over me" (0.62 to wake it; the cleaned, short clip scores a little lower)
 
 def aec_train(seconds=4.0):
     """Teaches the echo canceller how this speaker reaches this microphone: plays speech-like noise for a few seconds (do not talk). Call once at start."""
@@ -603,8 +603,8 @@ def _speak_plain(sentences, t_start, stop, barge=False, train=None, prebuffer_s=
     stream = sd.OutputStream(samplerate=24000, channels=1, dtype="int16", blocksize=480, latency=0.1, callback=cb)
     def mon():
         """microphone watcher while the robot talks (the mic signal has no robot echo: macOS voice processing or a headset)"""
-        B = 480; _MIC.start(); _MIC.flush(); is_speech = make_vad("silero", 0.5); vp = spk.load(); noise, cnt, quiet, scr_ok, base = 80.0, 0, 0, 0, 150.0
-        hist = deque(maxlen=54); t_speech = None
+        B = 480; _MIC.start(); _MIC.flush(); is_speech = make_vad("silero", 0.3); vp = spk.load(); noise, act, quiet, last_try, base = 80.0, 0.0, 0, 0.0, 150.0
+        hist = deque(maxlen=54); t_speech = None; t_mon0 = time.time()
         try:
             if True:
                 while not st_["done"] and not st_["interrupted"] and not stop.is_set():
@@ -613,21 +613,25 @@ def _speak_plain(sentences, t_start, stop, barge=False, train=None, prebuffer_s=
                     if train is not None: continue
                     ei = np.clip(e, -32768, 32767).astype(np.int16); hist.append(ei)
                     lvl = float(np.sqrt(np.mean(e**2)))
-                    sp = bool(is_speech(ei)) and lvl > max(130.0, 1.6*base) and lvl > 4*noise      # speech-like AND clearly louder than the robot's own leftover echo
+                    sp = bool(is_speech(ei)) and lvl > max(550.0, 1.8*base) and lvl > 3*noise      # speech-like AND clearly louder than whatever is left of the robot's own voice
                     if not sp:
                         base = 0.97*base + 0.03*max(lvl, 60.0)                       # typical leftover echo while the robot talks
                         if lvl < base*0.7: noise = 0.98*noise + 0.02*min(lvl, 400.0)
-                    cnt = cnt + 1 if sp else 0; quiet = 0 if sp else quiet + 1
-                    _ECHO["mon"] = {"blocks": _ECHO.get("mon", {}).get("blocks", 0)+1, "sp": _ECHO.get("mon", {}).get("sp", 0)+int(sp), "maxcnt": max(_ECHO.get("mon", {}).get("maxcnt", 0), cnt), "lvl_max": round(max(_ECHO.get("mon", {}).get("lvl_max", 0), lvl)), "base": round(base), "noise": round(noise)}
-                    if cnt == 1: t_speech = time.time()
-                    if cnt >= 3: st_["target"] = 0.25                                # someone may be talking: dip the volume at once (the echo gets 12 dB quieter too)
-                    if quiet >= 14 and st_["target"] < 1.0 and not st_["interrupted"]: st_["target"] = 1.0       # it was not you: volume back
-                    if cnt >= 8 and vp is not None and st_["gain"] < 0.4:           # verify only while the robot is dipped: your voice then dominates the mic
-                        w = np.concatenate(list(hist)[-min(cnt+2, 27):]); ok, sc = spk.verify(w, vp, BARGE_TH)
-                        scr_ok = scr_ok + 1 if ok else 0; _ECHO["barge_score"] = round(sc, 2); _ECHO.setdefault("barge_scores", []).append(round(sc, 2))
-                        if scr_ok >= 2:
-                            st_["interrupted"] = True; st_["target"] = 0.0; st_["t_int"] = time.time() - t_speech
+                    if _ECHO.get('trace_on'): _ECHO.setdefault('trace', []).append((round(time.time()-t_mon0, 2), round(lvl), int(sp), round(st_['gain'], 2)))
+                    prev = act; act = act + 1 if sp else max(0.0, act - 0.5)          # gaps INSIDE a short word ('S-t-o-p') only cost half a point, so one word is enough
+                    quiet = 0 if sp else quiet + 1
+                    _ECHO["mon"] = {"blocks": _ECHO.get("mon", {}).get("blocks", 0)+1, "sp": _ECHO.get("mon", {}).get("sp", 0)+int(sp), "maxcnt": max(_ECHO.get("mon", {}).get("maxcnt", 0), act), "lvl_max": round(max(_ECHO.get("mon", {}).get("lvl_max", 0), lvl)), "base": round(base), "noise": round(noise)}
+                    if prev == 0 and act > 0: t_speech = time.time()
+                    if act >= 2: st_["target"] = 0.1                                  # your voice started: the robot gets quiet at once (60 ms)
+                    if act == 0 and quiet >= 8 and st_["target"] < 1.0: st_["target"] = 1.0      # it was not you (a click, a cough): volume back after 0.25 s
+                    if act >= 4.5 and (act - last_try >= 2 or last_try == 0) and act < 14:          # about 150 ms of voice: is it YOU? (robot leftovers and noise bursts score low)
+                        last_try = act; w = np.concatenate(list(hist)[-min(int(act)+3, 27):])
+                        sc = spk.verify(w, vp, 0.0)[1] if vp is not None else 1.0; _ECHO["barge_score"] = round(sc, 2); _ECHO.setdefault("barge_scores", []).append((round(sc, 2), round(lvl), round(act, 1)))
+                        if _ECHO.get("probe"): continue                                            # test hook: only measure
+                        if sc >= BARGE_TH:
+                            st_["interrupted"] = True; st_["target"] = 0.0; st_["t_int"] = time.time() - (t_speech or time.time())
                             st_["prefix"] = np.concatenate(list(hist)[-50:]); stop.set(); return
+                    if act == 0: last_try = 0
         except Exception as ex: err.append(ex)
     try:
         t_wait = time.time(); mon_th = None

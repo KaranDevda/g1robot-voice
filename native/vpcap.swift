@@ -17,7 +17,7 @@ input.installTap(onBus: 0, bufferSize: 1024, format: fmt) { buf, _ in
     guard let mb = AVAudioPCMBuffer(pcmFormat: monoF, frameCapacity: buf.frameLength), let src = buf.floatChannelData, let dst = mb.floatChannelData else { return }
     mb.frameLength = buf.frameLength
     var rms = [Float](repeating: 0, count: ch)
-    for i in 0..<n { var m: Float = 0; for c in 0..<ch { let v = src[c][i]; m += v; rms[c] += v*v }; dst[0][i] = m / Float(ch) }
+    for i in 0..<n { var m: Float = 0; for c in 0..<ch { let v = src[c][i]; m += v; rms[c] += v*v }; dst[0][i] = src[0][i] }
     let cap = AVAudioFrameCount(Double(n) * 16000.0 / fmt.sampleRate) + 16
     guard let ob = AVAudioPCMBuffer(pcmFormat: out, frameCapacity: cap) else { return }
     var given = false
