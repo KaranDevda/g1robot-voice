@@ -1,9 +1,9 @@
 {
  "karan_clips": 158,
  "other_clips": 72,
- "threshold": 0.57,
- "karan_rejected_pct": 0.0,
+ "threshold": 0.62,
+ "karan_rejected_pct": 0.6,
  "others_accepted_pct": 0.0,
- "karan_mean": 0.797,
+ "karan_mean": 0.803,
  "others_mean": 0.454
 }

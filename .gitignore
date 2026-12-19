@@ -12,3 +12,4 @@ out/*.wav
 .maya-venv/
 models/pi/
 models/voiceprint*
+!models/speaker_encoder.onnx

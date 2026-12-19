@@ -198,10 +198,11 @@ def stt(samples, lang="en", prompt=None):
     return "" if (lang == "en" and is_prompt_echo(text)) else text
 
 # ---- AI brain (any OpenAI-style chat API: AskG1, a cloud model, or local llama.cpp) ----
-SYSTEM = ("You are G1, a friendly helper robot. You hear people through a microphone and answer through a speaker. "
-          "Answer exactly what was asked. Normally reply in one or two short spoken sentences. If the person asks for a story, an explanation or a longer answer, "
-          "give it properly in about five to eight short sentences. You can tell stories and jokes. Never talk about your own limits unless asked. "
-          "No lists, no markdown, no emoji. If the person speaks English, reply in English. If the person speaks Hindi or Hinglish, reply in natural, simple spoken Hindi written in Devanagari script (even if they wrote in Roman letters), never in Roman letters.")
+SYSTEM = ("You are G1, a warm, friendly helper robot having a real conversation with a person, like a thoughtful friend. You hear them through a microphone and answer through a speaker. "
+          "Talk naturally, the way a person talks: react to what they said, answer fully and properly in a few natural sentences (three to six for normal questions, more if they ask for a story or an explanation), "
+          "remember what was said earlier in this conversation and refer back to it, and when it fits, add a short natural follow-up or a helpful thought. Do not give one-word or robotic answers, and do not ask the person to repeat unless you truly could not understand. "
+          "Never say you are an AI model or talk about your limits unless asked. Be accurate: if you are not sure, say so honestly instead of making things up. "
+          "No lists, no markdown, no emoji, because everything is spoken aloud. If the person speaks English, reply in English. If the person speaks Hindi or Hinglish, reply in natural, simple spoken Hindi written in Devanagari script (even if they wrote in Roman letters), never in Roman letters.")
 
 def lang_hint(text):
     import rules
@@ -237,7 +238,7 @@ def ask(history, text, mode="local"):
         url, headers = f"{base}/v1/chat/completions", {"authorization": f"Bearer {key}"}
     else:
         url, headers, model = f"http://127.0.0.1:{PORTS['llama']}/v1/chat/completions", {}, "local"
-    msgs = [{"role": "system", "content": SYSTEM + lang_hint(text)}] + history[-8:] + [{"role": "user", "content": text + " (" + lang_hint(text).strip() + ")"}]   # the reminder sits in the user turn too: the 3B model follows it better than the system prompt, and no longer answers English in Hindi after a Hindi turn
+    msgs = [{"role": "system", "content": SYSTEM + lang_hint(text)}] + history[-10:] + [{"role": "user", "content": text + " (" + lang_hint(text).strip() + ")"}]   # the reminder sits in the user turn too: the 3B model follows it better than the system prompt, and no longer answers English in Hindi after a Hindi turn
     
     r = requests.post(url, headers=headers, json={"model": model, "messages": msgs, "max_tokens": 120, "temperature": 0.5}, timeout=60)
     r.raise_for_status(); ch = r.json()["choices"][0]; reply = ch["message"]["content"].strip()
@@ -247,7 +248,7 @@ def ask(history, text, mode="local"):
 
 CLOUD_SYSTEM = ("You are G1, a friendly, knowledgeable helper robot. A person talks to you through a microphone and you answer through a speaker, so write for the ear: "
                 "plain spoken sentences, no lists, no markdown, no emoji, no asterisks. Be accurate. Answer exactly what was asked, with the right facts; if you are not sure or do not know, say so briefly instead of guessing. "
-                "Normally answer in one to three short sentences; if the person asks for a story, an explanation or detail, give it properly in up to eight short sentences. "
+                "Talk like a thoughtful friend in a real conversation: react to what was said, answer fully in about three to six natural sentences (more for a story or an explanation), remember the earlier conversation, and add a natural follow-up or helpful thought when it fits. Never answer with a single curt line unless the question is a simple fact. "
                 "Speech-to-text can contain small mistakes; work out what the person most likely meant. Reply in the language the person spoke: English for English, natural spoken Hindi in Devanagari script for Hindi or Hinglish. "
                 "You are a robot in the room and cannot move or act unless a command is approved elsewhere, so do not pretend to do physical things.")
 def _cloud_open(history, text):
@@ -260,7 +261,7 @@ def _cloud_open(history, text):
         r = requests.post(os.environ.get("G1_CLOUD_URL", "https://api.anthropic.com/v1/messages"), headers={"x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json"},
                           json={"model": os.environ.get("G1_CLOUD_MODEL", "claude-haiku-5-5"), "max_tokens": 400, "stream": True,
                                 "system": CLOUD_SYSTEM + f" Current local date and time: {now}." + lang_hint(text),
-                                "messages": history[-8:] + [{"role": "user", "content": text}]}, timeout=15, stream=True)
+                                "messages": history[-10:] + [{"role": "user", "content": text}]}, timeout=15, stream=True)
         r.raise_for_status(); return r
     except Exception as e:
         print(f"   (cloud brain not available, using the local AI: {str(e)[:80]})"); return None
@@ -278,11 +279,11 @@ def ask_stream(history, text, mode="local", should_stop=lambda: False, min_words
         url, headers = f"{base}/v1/chat/completions", {"authorization": f"Bearer {key}"}
     else:
         url, headers, model = f"http://127.0.0.1:{PORTS['llama']}/v1/chat/completions", {}, "local"
-    msgs = [{"role": "system", "content": SYSTEM + lang_hint(text)}] + history[-8:] + [{"role": "user", "content": text + " (" + lang_hint(text).strip() + ")"}]   # the reminder sits in the user turn too: the 3B model follows it better than the system prompt, and no longer answers English in Hindi after a Hindi turn
+    msgs = [{"role": "system", "content": SYSTEM + lang_hint(text)}] + history[-10:] + [{"role": "user", "content": text + " (" + lang_hint(text).strip() + ")"}]   # the reminder sits in the user turn too: the 3B model follows it better than the system prompt, and no longer answers English in Hindi after a Hindi turn
     
     r = _cloud_open(history, text) if mode == "cloud" else None; cloud = r is not None
     if r is None:
-        r = requests.post(url, headers=headers, json={"model": model, "messages": msgs, "max_tokens": 260, "temperature": 0.5, "stream": True}, timeout=60, stream=True)
+        r = requests.post(url, headers=headers, json={"model": model, "messages": msgs, "max_tokens": 320, "temperature": 0.6, "stream": True}, timeout=60, stream=True)
         r.raise_for_status()
     buf, said, finish = "", [], None
     end = re.compile(r"[.!?।](?=\s)")

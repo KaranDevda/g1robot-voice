@@ -6,3 +6,4 @@ openwakeword
 webrtcvad-wheels
 piper-tts
 websockets
+onnxruntime

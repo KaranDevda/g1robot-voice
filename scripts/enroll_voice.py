@@ -25,6 +25,7 @@ best = None
 for th in np.arange(0.5, 0.95, 0.01):
     frr, far = (gen < th).mean(), (imp >= th).mean(); score = frr + 3*far            # a stranger getting in is worse than Karan being asked to repeat
     if best is None or score < best[0]: best = (score, th, frr, far)
-_, th, frr, far = best; print(f"threshold {th:.2f}: Karan rejected {100*frr:.1f} %, others accepted {100*far:.1f} %")
+_, th, frr, far = best; th = max(th, 0.62)   # floor 0.62: synthetic voices are easier to tell apart than real people, so stay strict
+frr, far = (gen < th).mean(), (imp >= th).mean(); print(f"threshold {th:.2f}: Karan rejected {100*frr:.1f} %, others accepted {100*far:.1f} %")
 np.save(ROOT/"models/voiceprint.npy", vp); (ROOT/"models/voiceprint_threshold.txt").write_text(f"{th:.2f}")
 json.dump({"karan_clips": len(E), "other_clips": len(O), "threshold": round(float(th), 2), "karan_rejected_pct": round(100*float(frr), 1), "others_accepted_pct": round(100*float(far), 1), "karan_mean": round(float(gen.mean()), 3), "others_mean": round(float(imp.mean()), 3)}, open(ROOT/"benchmarks/results/speaker_verify.json", "w"), indent=1)

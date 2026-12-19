@@ -12,7 +12,8 @@ if "--profile" in sys.argv and sys.argv[sys.argv.index("--profile")+1:][:1] == [
 import argparse, re, sys, threading; sys.path.insert(0, str(__import__("pathlib").Path(__file__).parent.parent))
 from g1voice import *
 from g1voice import _up, _ECHO, wait_for_wake_phrase, calibrate_delay, _REC, warm_up, level_db, ensure_maya, MAYA_PORT
-IDLE_S = 10
+IDLE_S = 30
+SIL_MS = 450   # end-of-speech wait: this is part of the delay you FEEL (0.45 s); 800 cut nobody off less but felt slow. A sentence that ends in 'the/and/to...' is joined with the next part
 SLEEP = ("stop", "sleep", "go to sleep", "goodbye", "good bye", "bye", "that's all", "thats all", "that is all", "never mind", "nevermind", "be quiet",
          "रुको", "रुक जाओ", "सो जाओ", "अलविदा", "बस करो", "बस इतना ही", "चुप हो जाओ")
 OFF = ("turn off", "switch off", "shut down", "shutdown", "power off", "exit", "बंद कर दो", "बंद हो जाओ", "शट डाउन", "स्विच ऑफ", "टर्न ऑफ", "टर्न आफ", "तरन अफ", "टर्नऑफ", "टर्न अफ", "तर्न ऑफ")
@@ -38,7 +39,7 @@ def save_heard(audio, n):
     d = Path(__file__).parent.parent/"out/live"; d.mkdir(parents=True, exist_ok=True); save_wav(d/f"heard_{n:03d}.wav", audio)
 
 if __name__ == "__main__":
-    ap = argparse.ArgumentParser(); ap.add_argument("--lang", choices=list(MODES), default="en"); ap.add_argument("--barge-in", action="store_true")
+    ap = argparse.ArgumentParser(); ap.add_argument("--lang", choices=list(MODES), default="en-fast", help="en-fast (default, fastest English) | en | hi | auto (slowest: two listening passes)"); ap.add_argument("--barge-in", action=argparse.BooleanOptionalAction, default=True, help="talk over the robot and it stops (on by default; --no-barge-in turns it off). Most reliable with earbuds/headset as speaker and the laptop mic")
     ap.add_argument("--profile", choices=["mac", "pi"], default="mac", help="pi = small CPU-only models for a Raspberry Pi 5 (6-8 GB)"); ap.add_argument("--mic", default="", help="part of the name of the microphone to use, e.g. --mic MacBook (the BEST setup for barge-in: laptop mic + earbuds as --speaker Boat)")
     ap.add_argument("--speaker", default="", help="part of the name of the speaker to use, e.g. --speaker Boat")
     ap.add_argument("--brain", choices=["auto", "local", "cloud"], default="auto", help="cloud = Claude (needs ANTHROPIC_API_KEY and internet; questions leave this machine; falls back to local); local = offline 3B model; auto = cloud if a key is set")
@@ -84,7 +85,7 @@ if __name__ == "__main__":
             hist, prefix = [], None
             say("yes"); print("Awake. Talk to me. Say 'stop' or 'sleep' to sleep, 'turn off' to quit.")
             while True:
-                audio = record_until_silence(max_s=IDLE_S+15, start_timeout_s=IDLE_S, prefix=prefix, silence_ms=800, early_ms=300, early_fn=lambda a: stt(a, wlang)); prefix = None
+                audio = record_until_silence(max_s=IDLE_S+15, start_timeout_s=IDLE_S, prefix=prefix, silence_ms=SIL_MS, early_ms=200, early_fn=lambda a: stt(a, wlang)); prefix = None
                 if audio is None: print(f"({IDLE_S} s without speech; loudest sound the mic gave me: {_REC['max_db']:.0f} dBFS, normal quiet room is about -50, your voice about -25) going to sleep"); say("idle"); break
                 if mine is not None:
                     ok, sc = mine(audio)
@@ -99,7 +100,7 @@ if __name__ == "__main__":
                 if what == "sleep": say("sleep"); break
                 ev = threading.Event()   # speaks sentence by sentence while the AI is still writing; an interruption stops both
                 done, pre, first, spoken = speak_stream(timed(ask_stream(hist, text, brain, should_stop=ev.is_set), t_end), barge_in=args.barge_in, t_start=t_end, stop=ev)
-                print(f"G1:  {spoken}"); n_st, ms_st = _ECHO.get("stalls", (0, 0)); print(f"   [voice gaps: {n_st}, longest {ms_st} ms]"); print(f"   [stopped talking -> first sound: {first:.2f}s, all offline]" if first else "   [no reply]")
+                print(f"G1:  {spoken}"); n_st, ms_st = _ECHO.get("stalls", (0, 0)); print(f"   [voice gaps: {n_st}, longest {ms_st} ms]"); print(f"   [last word -> first sound: {first+SIL_MS/1000:.2f}s  (= {SIL_MS/1000:.2f}s end-of-speech wait + {first:.2f}s thinking and starting to speak)]" if first else "   [no reply]")
                 if done: prefix = pre; print(f"   (interrupted: listening; stopped after {_ECHO.get('stop_ms', 0)} ms of your voice)"); print(f"   debug: {_ECHO.get('dbg')}")
                 time.sleep(0.3); print("   listening...")
     except KeyboardInterrupt: print("\nStopped. Microphone closed.")
