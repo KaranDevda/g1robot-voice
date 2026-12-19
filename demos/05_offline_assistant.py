@@ -48,7 +48,7 @@ def save_heard(audio, n):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(); ap.add_argument("--lang", choices=list(MODES), default="en-fast", help="en-fast (default, fastest English) | en | hi | auto (slowest: two listening passes)"); ap.add_argument("--barge-in", action=argparse.BooleanOptionalAction, default=None, help="talk over the robot and it stops. Default: ON with earbuds/headset, OFF on the MacBook's own speakers (on those the robot hears itself and cuts itself off; tested 19 Dec)")
     ap.add_argument("--profile", choices=["mac", "pi"], default="mac", help="pi = small CPU-only models for a Raspberry Pi 5 (6-8 GB)"); ap.add_argument("--mic", default="", help="part of the name of the microphone to use, e.g. --mic MacBook (the BEST setup for barge-in: laptop mic + earbuds as --speaker Boat)")
-    ap.add_argument("--speaker", default="", help="part of the name of the speaker to use, e.g. --speaker Boat")
+    ap.add_argument("--echo-cancel", action=argparse.BooleanOptionalAction, default=None, help="laptop speakers: use macOS echo cancellation for the microphone (default ON on a Mac with built-in speakers)"); ap.add_argument("--speaker", default="", help="part of the name of the speaker to use, e.g. --speaker Boat")
     ap.add_argument("--brain", choices=["auto", "local", "cloud"], default="auto", help="cloud = Claude (needs ANTHROPIC_API_KEY and internet; questions leave this machine; falls back to local); local = offline 3B model; auto = cloud if a key is set")
     ap.add_argument("--anyone", action="store_true", help="let any voice wake and talk to the robot (default: only the enrolled voice, see scripts/enroll_voice.py)")
     ap.add_argument("--device", default="", help="part of the name of the mic AND speaker to use, e.g. --device MacBook (default: the Mac's current default devices, which may be Bluetooth earbuds)"); args = ap.parse_args()
@@ -61,10 +61,13 @@ if __name__ == "__main__":
         if i_in is None or i_out is None: sys.exit("could not find those devices: " + ", ".join(d["name"] for d in ds))
         sd.default.device = (i_in, i_out)
     print(f"mic: {sd.query_devices(kind='input')['name']}  |  speaker: {sd.query_devices(kind='output')['name']}")
+    built_in = any(k in sd.query_devices(kind="output")["name"].lower() for k in ("macbook", "built-in", "speakers"))
+    if built_in and sys.platform == "darwin" and args.echo_cancel is not False:
+        import g1voice; g1voice.VP["on"] = True      # laptop speakers: the microphone goes through macOS echo cancellation, so the robot does not hear itself
+        print("echo cancellation: ON (macOS voice processing removes the robot's own voice from the microphone)")
     if args.barge_in is None:
-        built_in = any(k in sd.query_devices(kind="output")["name"].lower() for k in ("macbook", "built-in", "speakers"))
-        args.barge_in = not built_in
-        print("barge-in: " + ("OFF on the MacBook speakers (it would hear itself). Connect earbuds/headset as the speaker for talk-over, or force it with --barge-in" if built_in else "ON (headset/earbuds: no echo into the mic)"))
+        args.barge_in = True
+        print("barge-in: ON" + (" (laptop speakers + macOS echo cancellation)" if built_in else " (headset/earbuds: no echo into the mic)"))
     model, wlang = MODES[args.lang]; ui = "hi" if args.lang == "hi" else "en"
     def say(key):
         import rules; L = rules.LANG; u = "hi" if (L["mode"] == "hi" or (L["mode"] == "auto" and L["last"] == "hi") or args.lang == "hi") else "en"   # follows the language you spoke last
@@ -115,7 +118,7 @@ if __name__ == "__main__":
                 print(f"G1:  {spoken}"); n_st, ms_st = _ECHO.get("stalls", (0, 0)); print(f"   [voice gaps: {n_st}, longest {ms_st} ms]"); print(f"   [last word -> first sound: {first+SIL_MS/1000:.2f}s  (= {SIL_MS/1000:.2f}s end-of-speech wait + {first:.2f}s thinking and starting to speak)]" if first else "   [no reply]")
                 just_interrupted = bool(done)
                 if done: prefix = pre; print(f"   (interrupted: listening; stopped after {_ECHO.get('stop_ms', 0)} ms of your voice)"); print(f"   debug: {_ECHO.get('dbg')}")
-                time.sleep(0.3); print("   listening...")
+                print("   listening...")
     except KeyboardInterrupt: print("\nStopped. Microphone closed.")
     finally:
         for pat in started: subprocess.run(["pkill", "-f", pat])

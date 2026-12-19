@@ -5,11 +5,11 @@ ROOT = Path(__file__).resolve().parent.parent; sys.path.insert(0, str(ROOT))
 from g1voice import *
 import g1voice, soundfile as sf
 ensure_maya(); warm_up(); import speaker; speaker.verify(np.zeros(SR, np.int16))
-print("training echo canceller (stay silent)..."); print(f"  echo removed: {aec_train():.1f} dB")
 TEXT = ["Mars is the fourth planet from the Sun, and it is often called the Red Planet because of its rusty colour.", "It has two small moons, Phobos and Deimos, and the tallest volcano in the whole solar system, Olympus Mons.", "Scientists have sent many rovers there to look for signs of water and ancient life."]
-t0 = time.time(); r = speak_stream(iter(TEXT), barge_in=True, t_start=t0, stop=threading.Event())
-print(f"A) robot alone: interrupted={r[0]} (must be False), underruns={g1voice._ECHO.get('underruns')}, first sound {r[2]:.2f}s, {len(r[3].split())} words spoken")
-ok_a = not r[0]
+ok_a = True
+for i in range(3):
+    t0 = time.time(); r = speak_stream(iter(TEXT), barge_in=True, t_start=t0, stop=threading.Event())
+    print(f"A{i+1}) robot alone: interrupted={r[0]} (must be False), underruns={g1voice._ECHO.get('underruns')}, first sound {r[2]:.2f}s, {len(r[3].split())} words spoken, monitor {g1voice._ECHO.get('mon')}"); ok_a &= not r[0]; time.sleep(1.5)
 clip, sr = sf.read(sorted(glob.glob(str(ROOT/"benchmarks/datasets/audio_real_17dec_preroll450/en1*.wav")))[0], dtype="float32")
 clip = (clip/np.abs(clip).max()*0.5).astype(np.float32)
 res = []

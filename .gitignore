@@ -13,3 +13,4 @@ out/*.wav
 models/pi/
 models/voiceprint*
 !models/speaker_encoder.onnx
+native/vpcap
