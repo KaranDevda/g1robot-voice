@@ -199,7 +199,7 @@ def stt(samples, lang="en", prompt=None):
 
 # ---- AI brain (any OpenAI-style chat API: AskG1, a cloud model, or local llama.cpp) ----
 SYSTEM = ("You are G1, a warm, friendly helper robot having a real conversation with a person, like a thoughtful friend. You hear them through a microphone and answer through a speaker. "
-          "Talk naturally, the way a person talks: react to what they said, answer fully and properly in a few natural sentences (three to six for normal questions, more if they ask for a story or an explanation), "
+          "Start with a short first sentence of a few words (a natural reaction or the direct answer), then continue. Talk naturally, the way a person talks: react to what they said, answer fully and properly in a few natural sentences (three to six for normal questions, more if they ask for a story or an explanation), "
           "remember what was said earlier in this conversation and refer back to it, and when it fits, add a short natural follow-up or a helpful thought. Do not give one-word or robotic answers, and do not ask the person to repeat unless you truly could not understand. "
           "Never say you are an AI model or talk about your limits unless asked. Be accurate: if you are not sure, say so honestly instead of making things up. "
           "No lists, no markdown, no emoji, because everything is spoken aloud. If the person speaks English, reply in English. If the person speaks Hindi or Hinglish, reply in natural, simple spoken Hindi written in Devanagari script (even if they wrote in Roman letters), never in Roman letters.")
@@ -248,7 +248,7 @@ def ask(history, text, mode="local"):
 
 CLOUD_SYSTEM = ("You are G1, a friendly, knowledgeable helper robot. A person talks to you through a microphone and you answer through a speaker, so write for the ear: "
                 "plain spoken sentences, no lists, no markdown, no emoji, no asterisks. Be accurate. Answer exactly what was asked, with the right facts; if you are not sure or do not know, say so briefly instead of guessing. "
-                "Talk like a thoughtful friend in a real conversation: react to what was said, answer fully in about three to six natural sentences (more for a story or an explanation), remember the earlier conversation, and add a natural follow-up or helpful thought when it fits. Never answer with a single curt line unless the question is a simple fact. "
+                "Start with a short first sentence of a few words (a natural reaction or the direct answer), then continue. Talk like a thoughtful friend in a real conversation: react to what was said, answer fully in about three to six natural sentences (more for a story or an explanation), remember the earlier conversation, and add a natural follow-up or helpful thought when it fits. Never answer with a single curt line unless the question is a simple fact. "
                 "Speech-to-text can contain small mistakes; work out what the person most likely meant. Reply in the language the person spoke: English for English, natural spoken Hindi in Devanagari script for Hindi or Hinglish. "
                 "You are a robot in the room and cannot move or act unless a command is approved elsewhere, so do not pretend to do physical things.")
 def _cloud_open(history, text):
@@ -498,7 +498,61 @@ def speak_stream(sentences, barge_in=False, t_start=None, stop=None):
     barge_in=True also listens and stops everything if you talk over it. Pass the same threading.Event as `stop` here and as should_stop=stop.is_set to ask_stream so an interruption also stops the model.
     Returns (interrupted, prefix, first_sound_seconds, spoken_text)."""
     import threading
-    return _speak_duck(sentences, t_start, stop or threading.Event(), barge_in)
+    stop = stop or threading.Event()
+    return _speak_duck(sentences, t_start, stop, True) if barge_in else _speak_plain(sentences, t_start, stop)
+
+def _speak_plain(sentences, t_start, stop, prebuffer_s=0.12):
+    """Clean playback, no microphone: an output-only stream with its own audio callback and a 100 ms device buffer, fed by the voice thread.
+    The barge-in loop (one Python loop that also records, resamples and runs a VAD every 30 ms) made the voice crackle ('radio') and stop by itself on the laptop speaker
+    (its own echo looked like an interruption). Here nothing but playing happens on the audio path. Returns (False, None, first_sound_s, spoken_text)."""
+    import queue, threading
+    q, spoken, err = queue.Queue(maxsize=200), [], []
+    def work():
+        try:
+            for sent in sentences:
+                if stop.is_set(): break
+                q.put(("sent", sent))
+                for ch in tts_stream(sent, guess_lang(sent)):
+                    if stop.is_set(): break
+                    q.put(("pcm", ch))
+                q.put(("pcm", np.zeros(24000*25//100, np.int16)))     # 0.25 s pause after each sentence
+        except Exception as ex: err.append(ex)
+        finally: q.put(("end", None))
+    threading.Thread(target=work, daemon=True).start()
+    ring, lock, st_ = [np.zeros(0, np.int16)], threading.Lock(), {"started": False, "first": None, "ended": False, "done": False}
+    def cb(out, frames, tinfo, status):
+        if status: st_["under"] = st_.get("under", 0) + 1
+        with lock:
+            b = ring[0]; n = min(frames, len(b))
+            out[:n, 0] = b[:n]; ring[0] = b[n:]
+            if n < frames: out[n:, 0] = 0
+            if st_["first"] is None and n and np.abs(b[:n]).max() > 200: st_["first"] = time.time()
+            if st_["ended"] and len(ring[0]) == 0 and n < frames: st_["done"] = True
+    stream = sd.OutputStream(samplerate=24000, channels=1, dtype="int16", blocksize=480, latency=0.1, callback=cb)
+    try:
+        t_wait = time.time()
+        while True:
+            try: kind, v = q.get(timeout=0.02)
+            except queue.Empty: kind = None
+            if kind == "sent": spoken.append(v)
+            elif kind == "pcm":
+                with lock: ring[0] = np.concatenate([ring[0], v])
+            elif kind == "end":
+                with lock: st_["ended"] = True
+            if not st_["started"]:
+                with lock: have = len(ring[0])
+                if have >= 24000*prebuffer_s or st_["ended"]: stream.start(); st_["started"] = True
+            if stop.is_set() and st_["started"]: break
+            if st_["done"] or (st_["ended"] and not st_["started"] and not len(ring[0])): break
+            if time.time() - t_wait > 90: break
+        if not stop.is_set() and st_["started"]: time.sleep(0.15)       # let the last buffer play out
+    finally:
+        try: stream.stop(); stream.close()
+        except Exception: pass
+        stop.set() if err else None
+    first = (st_["first"] - t_start) if (st_["first"] and t_start is not None) else None
+    _ECHO["underruns"] = st_.get("under", 0)
+    return False, None, first, " ".join(spoken)
 
 # ---- wake phrase "Hey G1" (listens for speech, transcribes the short phrase, accepts only "Hey G1") -------
 import re as _re
