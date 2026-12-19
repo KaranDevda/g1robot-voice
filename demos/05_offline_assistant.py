@@ -39,7 +39,7 @@ def save_heard(audio, n):
     d = Path(__file__).parent.parent/"out/live"; d.mkdir(parents=True, exist_ok=True); save_wav(d/f"heard_{n:03d}.wav", audio)
 
 if __name__ == "__main__":
-    ap = argparse.ArgumentParser(); ap.add_argument("--lang", choices=list(MODES), default="en-fast", help="en-fast (default, fastest English) | en | hi | auto (slowest: two listening passes)"); ap.add_argument("--barge-in", action=argparse.BooleanOptionalAction, default=True, help="talk over the robot and it stops (on by default; --no-barge-in turns it off). Most reliable with earbuds/headset as speaker and the laptop mic")
+    ap = argparse.ArgumentParser(); ap.add_argument("--lang", choices=list(MODES), default="en-fast", help="en-fast (default, fastest English) | en | hi | auto (slowest: two listening passes)"); ap.add_argument("--barge-in", action=argparse.BooleanOptionalAction, default=None, help="talk over the robot and it stops. Default: ON with earbuds/headset, OFF on the laptop's own speakers (its echo made the robot cut itself off and the voice crackle). --barge-in forces it on")
     ap.add_argument("--profile", choices=["mac", "pi"], default="mac", help="pi = small CPU-only models for a Raspberry Pi 5 (6-8 GB)"); ap.add_argument("--mic", default="", help="part of the name of the microphone to use, e.g. --mic MacBook (the BEST setup for barge-in: laptop mic + earbuds as --speaker Boat)")
     ap.add_argument("--speaker", default="", help="part of the name of the speaker to use, e.g. --speaker Boat")
     ap.add_argument("--brain", choices=["auto", "local", "cloud"], default="auto", help="cloud = Claude (needs ANTHROPIC_API_KEY and internet; questions leave this machine; falls back to local); local = offline 3B model; auto = cloud if a key is set")
@@ -54,6 +54,10 @@ if __name__ == "__main__":
         if i_in is None or i_out is None: sys.exit("could not find those devices: " + ", ".join(d["name"] for d in ds))
         sd.default.device = (i_in, i_out)
     print(f"mic: {sd.query_devices(kind='input')['name']}  |  speaker: {sd.query_devices(kind='output')['name']}")
+    if args.barge_in is None:
+        built_in = any(k in sd.query_devices(kind="output")["name"].lower() for k in ("macbook", "built-in", "speakers"))
+        args.barge_in = not built_in
+        print("barge-in: " + ("OFF (laptop speakers echo into the mic and cut the voice; use earbuds/headset as speaker, or --barge-in to force)" if built_in else "ON (headset/earbuds speaker)"))
     model, wlang = MODES[args.lang]; ui = "hi" if args.lang == "hi" else "en"
     def say(key):
         import rules; L = rules.LANG; u = "hi" if (L["mode"] == "hi" or (L["mode"] == "auto" and L["last"] == "hi") or args.lang == "hi") else "en"   # follows the language you spoke last
