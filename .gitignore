@@ -11,3 +11,4 @@ out/*.wav
 .DS_Store
 .maya-venv/
 models/pi/
+models/voiceprint*
