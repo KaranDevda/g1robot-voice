@@ -1,0 +1,7 @@
+{
+  "_note": "Maps our approved commands (common/commands.yaml) to tool names the xiaozhi ESP32 firmware advertises over MCP. The server logs the device's real tool list when it connects (look for 'device tools:'); fill the names in here. A command with no entry here, or whose tool the device does not advertise, is NOT sent. Example: \"led_on\": {\"tool\": \"self.some.tool\", \"arguments\": {\"on\": true}}",
+  "led_on": null,
+  "led_off": null,
+  "servo_nod": null,
+  "say_status": null
+}
