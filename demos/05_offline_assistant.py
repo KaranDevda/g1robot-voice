@@ -79,6 +79,9 @@ if __name__ == "__main__":
                 audio = record_until_silence(max_s=IDLE_S+15, start_timeout_s=IDLE_S, prefix=prefix, silence_ms=800, early_ms=300, early_fn=lambda a: stt(a, wlang)); prefix = None
                 if audio is None: print(f"({IDLE_S} s without speech; loudest sound the mic gave me: {_REC['max_db']:.0f} dBFS, normal quiet room is about -50, your voice about -25) going to sleep"); say("idle"); break
                 n += 1; save_heard(audio, n); t_end = time.time(); early = _REC["early"]; text = early.result() if early is not None else stt(audio, wlang); print(f"You: {text}   [your voice level {level_db(audio):.0f} dBFS{' - TOO QUIET, speak louder or closer' if level_db(audio) < -42 else ''}; speech-to-text: {'was already done' if early is not None else ''} waited {time.time()-t_end:.2f}s]")
+                if args.lang in ("en", "en-fast", "auto") and re.search(r"\b(the|a|an|to|and|of|on|in|my|your|turn|then|please)\W*$", text.strip().lower()) and _REC.get("frag", 0) < 2:   # stopped mid-sentence ("Turn on the ..."): keep listening and join the next part
+                    _REC["frag"] = _REC.get("frag", 0) + 1; prefix = audio; print("   (sentence not finished, listening on...)"); continue
+                _REC["frag"] = 0
                 what = intent(text)
                 if what == "noise": continue                       # nothing real was said: keep listening, no reply
                 if what == "off": say("off"); print("Switched off. Microphone closed."); raise SystemExit
