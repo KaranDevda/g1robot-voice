@@ -179,9 +179,8 @@ def _stt_auto(samples):
     background talk in other languages (Spanish, Italian) came out as Hindi gibberish that the robot then answered.
     Pass 1 = auto. It is accepted at once if it is Devanagari, or clear English (detected English, logprob >= -0.35). Otherwise a second pass forced to Hindi runs.
     Candidates: English (only if Whisper detected English, logprob >= -0.75) and Hindi (Devanagari, logprob >= -0.35); Hindi wins over English only if clearly more
-    confident (+0.3). Nothing credible -> '' (treated as noise, no reply). A spoken lock ('speak Hindi') skips all this. The second pass costs about +1.2 s, so it runs only when needed."""
+    confident (+0.3). Nothing credible -> '' (treated as noise, no reply). A spoken lock ('speak Hindi') only changes the reply language, not the listening. The second pass costs about +1.2 s, so it runs only when needed."""
     import rules; L = rules.LANG
-    if L["mode"] in ("hi", "en"): return _post_stt(samples, L["mode"])[0]
     a_t, a_lp, a_l = _post_stt(samples, "auto"); sa = _script(a_t); bias = 0.1 if L["last"] == "hi" else 0.0
     if (sa == "deva" and a_lp >= -0.35) or (sa == "latin" and a_l == "english" and a_lp >= -0.35 and not bias):
         L["last"] = "hi" if sa == "deva" else "en"; return a_t
@@ -246,6 +245,26 @@ def ask(history, text, mode="local"):
     history += [{"role": "user", "content": text}, {"role": "assistant", "content": reply}]
     return reply
 
+CLOUD_SYSTEM = ("You are G1, a friendly, knowledgeable helper robot. A person talks to you through a microphone and you answer through a speaker, so write for the ear: "
+                "plain spoken sentences, no lists, no markdown, no emoji, no asterisks. Be accurate. Answer exactly what was asked, with the right facts; if you are not sure or do not know, say so briefly instead of guessing. "
+                "Normally answer in one to three short sentences; if the person asks for a story, an explanation or detail, give it properly in up to eight short sentences. "
+                "Speech-to-text can contain small mistakes; work out what the person most likely meant. Reply in the language the person spoke: English for English, natural spoken Hindi in Devanagari script for Hindi or Hinglish. "
+                "You are a robot in the room and cannot move or act unless a command is approved elsewhere, so do not pretend to do physical things.")
+def _cloud_open(history, text):
+    """Opens a streaming request to the cloud brain (Anthropic Messages API, key in ANTHROPIC_API_KEY, model in G1_CLOUD_MODEL, default claude-haiku-5-5: fast and accurate).
+    Returns the open response, or None (no key, no internet, error) so the caller falls back to the local model. NOTE: in this mode the question text leaves the machine."""
+    key = os.environ.get("ANTHROPIC_API_KEY")
+    if not key: return None
+    now = time.strftime("%A %d %B %Y, %H:%M")
+    try:
+        r = requests.post(os.environ.get("G1_CLOUD_URL", "https://api.anthropic.com/v1/messages"), headers={"x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json"},
+                          json={"model": os.environ.get("G1_CLOUD_MODEL", "claude-haiku-5-5"), "max_tokens": 400, "temperature": 0.3, "stream": True,
+                                "system": CLOUD_SYSTEM + f" Current local date and time: {now}." + lang_hint(text),
+                                "messages": history[-8:] + [{"role": "user", "content": text}]}, timeout=15, stream=True)
+        r.raise_for_status(); return r
+    except Exception as e:
+        print(f"   (cloud brain not available, using the local AI: {str(e)[:80]})"); return None
+
 def ask_stream(history, text, mode="local", should_stop=lambda: False, min_words=3):
     """Same as ask() but yields the answer one complete sentence at a time while the model is still writing, so the first sentence can be spoken after about 0.3 s
     instead of after the whole answer. Very short pieces are joined to the next sentence (min_words) so the voice is not choppy. A sentence cut off by the token limit is dropped.
@@ -261,8 +280,11 @@ def ask_stream(history, text, mode="local", should_stop=lambda: False, min_words
         url, headers, model = f"http://127.0.0.1:{PORTS['llama']}/v1/chat/completions", {}, "local"
     msgs = [{"role": "system", "content": SYSTEM + lang_hint(text)}] + history[-8:] + [{"role": "user", "content": text + " (" + lang_hint(text).strip() + ")"}]   # the reminder sits in the user turn too: the 3B model follows it better than the system prompt, and no longer answers English in Hindi after a Hindi turn
     
-    r = requests.post(url, headers=headers, json={"model": model, "messages": msgs, "max_tokens": 260, "temperature": 0.5, "stream": True}, timeout=60, stream=True)
-    r.raise_for_status(); buf, said, finish = "", [], None
+    r = _cloud_open(history, text) if mode == "cloud" else None; cloud = r is not None
+    if r is None:
+        r = requests.post(url, headers=headers, json={"model": model, "messages": msgs, "max_tokens": 260, "temperature": 0.5, "stream": True}, timeout=60, stream=True)
+        r.raise_for_status()
+    buf, said, finish = "", [], None
     end = re.compile(r"[.!?।](?=\s)")
     first_end = re.compile(r"[.!?।,;:](?=\s)")      # the FIRST piece may end at a comma too (>= 4 words): the voice can start ~0.3 s earlier
     def pop():
@@ -285,8 +307,13 @@ def ask_stream(history, text, mode="local", should_stop=lambda: False, min_words
         for line in r.iter_lines():
             if should_stop(): return
             if not line.startswith(b"data:") or line.strip() == b"data: [DONE]": continue
-            ch = _json.loads(line[5:])["choices"][0]; buf += ch.get("delta", {}).get("content") or ""
-            finish = ch.get("finish_reason") or finish
+            if cloud:                                          # Anthropic stream: content_block_delta carries text, message_delta carries the stop reason
+                ev = _json.loads(line[5:])
+                if ev.get("type") == "content_block_delta": buf += ev.get("delta", {}).get("text", "")
+                elif ev.get("type") == "message_delta": finish = {"end_turn": "stop", "stop_sequence": "stop", "max_tokens": "length"}.get(ev.get("delta", {}).get("stop_reason"), finish)
+            else:
+                ch = _json.loads(line[5:])["choices"][0]; buf += ch.get("delta", {}).get("content") or ""
+                finish = ch.get("finish_reason") or finish
             while (sent := pop()) is not None:
                 said.append(sent); yield sent
                 if should_stop(): return
@@ -482,7 +509,7 @@ def is_wake_phrase(text):
     t = _re.sub(r"[^\w\sऀ-ॿ]", " ", t)
     return bool(_WAKE_LATIN.search(t) or _WAKE_DEVA.search(t) or _re.search(r"\bg1\b|\bg 1\b|\bji ?won\b|\bjee ?van\b|\bjeewan\b", t))
 
-def wait_for_wake_phrase(lang="en", max_phrase_s=2.5, log=None):
+def wait_for_wake_phrase(lang="en", max_phrase_s=2.5, log=None, verify=None):
     """Blocks until someone says 'Hey G1'. The microphone is open only inside this function. Speech segments (Silero) shorter than max_phrase_s are transcribed by the local
     whisper server and checked with is_wake_phrase(); everything else is ignored. Returns the transcript that woke it."""
     is_speech = make_vad("silero", 0.5); frame = SR*30//1000; seg, quiet, n = [], 0, 0
@@ -500,7 +527,11 @@ def wait_for_wake_phrase(lang="en", max_phrase_s=2.5, log=None):
                     if 0.25 < len(audio)/SR < max_phrase_s:
                         text = stt(audio, "en", prompt="Hey G1.")      # always English for the wake phrase: language auto-detect heard 'Hey G1' as Spanish
                         if log: log(text)
-                        if is_wake_phrase(text): return text
+                        if is_wake_phrase(text):
+                            if verify is None: return text
+                            ok, sc = verify(audio)                       # only the enrolled voice may wake it
+                            if log: log(f"{'accepted' if ok else 'NOT your voice, ignored'} (voice match {sc:.2f})")
+                            if ok: return text
             else: pre.append(x)
             if seg and len(seg)*0.03 > max_phrase_s + 1: seg, quiet = [], 0   # a long talk is not a wake phrase
 

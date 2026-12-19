@@ -15,7 +15,7 @@ from g1voice import _up, _ECHO, wait_for_wake_phrase, calibrate_delay, _REC, war
 IDLE_S = 10
 SLEEP = ("stop", "sleep", "go to sleep", "goodbye", "good bye", "bye", "that's all", "thats all", "that is all", "never mind", "nevermind", "be quiet",
          "रुको", "रुक जाओ", "सो जाओ", "अलविदा", "बस करो", "बस इतना ही", "चुप हो जाओ")
-OFF = ("turn off", "switch off", "shut down", "shutdown", "power off", "exit", "बंद कर दो", "बंद हो जाओ", "शट डाउन", "स्विच ऑफ")
+OFF = ("turn off", "switch off", "shut down", "shutdown", "power off", "exit", "बंद कर दो", "बंद हो जाओ", "शट डाउन", "स्विच ऑफ", "टर्न ऑफ", "टर्न आफ", "तरन अफ", "टर्नऑफ", "टर्न अफ", "तर्न ऑफ")
 SAY = {"en": {"yes": "Yes?", "sleep": "Okay, going to sleep.", "idle": "Going to sleep.", "off": "Switching off. Goodbye."},
        "hi": {"yes": "जी?", "sleep": "ठीक है, मैं सोने जा रहा हूँ।", "idle": "मैं सोने जा रहा हूँ।", "off": "बंद कर रहा हूँ। अलविदा।"}}
 MODES = {"en": ("small.en", "en"), "hi": ("small-multi", "hi"), "auto": ("small-multi", "auto")} if os.environ.get("G1_PROFILE") == "pi" else {"en": ("large-v3-turbo", "en"), "en-fast": ("small.en", "en"), "hi": ("large-v3-turbo", "hi"), "auto": ("large-v3-turbo", "auto")}
@@ -31,7 +31,7 @@ def intent(text):
     """'off' / 'sleep' / 'noise' (nothing real was said, e.g. [whoosh]) / 'chat'. Note: later 'stop' must also halt robot motion (the AI brain's job)."""
     if re.fullmatch(r"\s*[\[\(].*[\]\)]\s*", text) or len(words(text)) == 0: return "noise"
     w = " ".join(words(text)); k = len(w.split())
-    if k <= 6 and any(p in w for p in OFF): return "off"
+    if k <= 6 and any(p in w for p in OFF) and not re.search(r"\b(light|lights|led|lamp|bulb)\b|लाइट|लाईट|बत्ती|बल्ब|लैंप", w): return "off"   # "turn off the light" is a light command, not a shutdown
     if (k <= 3 and "stop" in w.split()) or (k <= 6 and any(p in w for p in SLEEP if p != "stop")): return "sleep"
     return "chat"
 def save_heard(audio, n):
@@ -41,6 +41,8 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser(); ap.add_argument("--lang", choices=list(MODES), default="en"); ap.add_argument("--barge-in", action="store_true")
     ap.add_argument("--profile", choices=["mac", "pi"], default="mac", help="pi = small CPU-only models for a Raspberry Pi 5 (6-8 GB)"); ap.add_argument("--mic", default="", help="part of the name of the microphone to use, e.g. --mic MacBook (the BEST setup for barge-in: laptop mic + earbuds as --speaker Boat)")
     ap.add_argument("--speaker", default="", help="part of the name of the speaker to use, e.g. --speaker Boat")
+    ap.add_argument("--brain", choices=["auto", "local", "cloud"], default="auto", help="cloud = Claude (needs ANTHROPIC_API_KEY and internet; questions leave this machine; falls back to local); local = offline 3B model; auto = cloud if a key is set")
+    ap.add_argument("--anyone", action="store_true", help="let any voice wake and talk to the robot (default: only the enrolled voice, see scripts/enroll_voice.py)")
     ap.add_argument("--device", default="", help="part of the name of the mic AND speaker to use, e.g. --device MacBook (default: the Mac's current default devices, which may be Bluetooth earbuds)"); args = ap.parse_args()
     if args.device or args.mic or args.speaker:   # pick mic and speaker by name, without changing the Mac's own settings
         ds = sd.query_devices(); find = lambda ch, name: next((i for i, d in enumerate(ds) if name.lower() in d["name"].lower() and d[ch] > 0), None)
@@ -69,7 +71,13 @@ if __name__ == "__main__":
         print("Measuring the speaker-to-mic delay for talk-over (1.5 s of noise bursts, please stay silent)...")
         ms = calibrate_delay(); print(f"   echo delay {ms} ms" if ms else "   could not measure it (volume too low?), using defaults")
     n = 0
-    def wait_for_wake(): wait_for_wake_phrase(wlang, log=lambda tx: print(f"   (heard: {tx!r})"))   # only "Hey G1" wakes it; the mic is open only inside this call
+    brain = "cloud" if (args.brain == "cloud" or (args.brain == "auto" and os.environ.get("ANTHROPIC_API_KEY"))) else "local"
+    print("brain: " + ("CLOUD (Claude " + os.environ.get("G1_CLOUD_MODEL", "claude-haiku-5-5") + "): questions are sent over the internet; falls back to the local AI if offline" if brain == "cloud" else "LOCAL (offline 3B model; set ANTHROPIC_API_KEY and use --brain cloud for accurate answers)"))
+    import speaker; vp = None if args.anyone else speaker.load()
+    if vp is not None: speaker.verify(np.zeros(SR, np.int16), vp); print(f"speaker check ON: only the enrolled voice can wake and talk to the robot (match threshold {speaker.threshold():.2f}; --anyone turns it off)")
+    else: print("speaker check OFF: any voice can talk to the robot" + ("" if args.anyone else " (no voiceprint yet: run scripts/enroll_voice.py)"))
+    mine = (lambda a: speaker.verify(a, vp)) if vp is not None else None
+    def wait_for_wake(): wait_for_wake_phrase(wlang, log=lambda tx: print(f"   (heard: {tx!r})"), verify=mine)   # only "Hey G1" wakes it; the mic is open only inside this call
     try:
         while True:
             print(f"\nSleeping [{args.lang}] (mic open for the wake word only). Say 'Hey G1'..."); wait_for_wake()
@@ -78,6 +86,9 @@ if __name__ == "__main__":
             while True:
                 audio = record_until_silence(max_s=IDLE_S+15, start_timeout_s=IDLE_S, prefix=prefix, silence_ms=800, early_ms=300, early_fn=lambda a: stt(a, wlang)); prefix = None
                 if audio is None: print(f"({IDLE_S} s without speech; loudest sound the mic gave me: {_REC['max_db']:.0f} dBFS, normal quiet room is about -50, your voice about -25) going to sleep"); say("idle"); break
+                if mine is not None:
+                    ok, sc = mine(audio)
+                    if not ok: print(f"   (not your voice, ignored: voice match {sc:.2f})"); continue
                 n += 1; save_heard(audio, n); t_end = time.time(); early = _REC["early"]; text = early.result() if early is not None else stt(audio, wlang); print(f"You: {text}   [your voice level {level_db(audio):.0f} dBFS{' - TOO QUIET, speak louder or closer' if level_db(audio) < -42 else ''}; speech-to-text: {'was already done' if early is not None else ''} waited {time.time()-t_end:.2f}s]")
                 if args.lang in ("en", "en-fast", "auto") and re.search(r"\b(the|a|an|to|and|of|on|in|my|your|turn|then|please)\W*$", text.strip().lower()) and _REC.get("frag", 0) < 2:   # stopped mid-sentence ("Turn on the ..."): keep listening and join the next part
                     _REC["frag"] = _REC.get("frag", 0) + 1; prefix = audio; print("   (sentence not finished, listening on...)"); continue
@@ -87,7 +98,7 @@ if __name__ == "__main__":
                 if what == "off": say("off"); print("Switched off. Microphone closed."); raise SystemExit
                 if what == "sleep": say("sleep"); break
                 ev = threading.Event()   # speaks sentence by sentence while the AI is still writing; an interruption stops both
-                done, pre, first, spoken = speak_stream(timed(ask_stream(hist, text, "local", should_stop=ev.is_set), t_end), barge_in=args.barge_in, t_start=t_end, stop=ev)
+                done, pre, first, spoken = speak_stream(timed(ask_stream(hist, text, brain, should_stop=ev.is_set), t_end), barge_in=args.barge_in, t_start=t_end, stop=ev)
                 print(f"G1:  {spoken}"); n_st, ms_st = _ECHO.get("stalls", (0, 0)); print(f"   [voice gaps: {n_st}, longest {ms_st} ms]"); print(f"   [stopped talking -> first sound: {first:.2f}s, all offline]" if first else "   [no reply]")
                 if done: prefix = pre; print(f"   (interrupted: listening; stopped after {_ECHO.get('stop_ms', 0)} ms of your voice)"); print(f"   debug: {_ECHO.get('dbg')}")
                 time.sleep(0.3); print("   listening...")
