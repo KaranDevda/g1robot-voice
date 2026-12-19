@@ -308,3 +308,13 @@ Notes: voice level was -40 to -43 dBFS (quiet; the tool wants about -25), "turn 
 **Hindi speech-to-text was mostly right** (one small slip: "छोट अस" for "छोटा सा"; "रुको" was heard as "रुको बनाट", which is not the sleep phrase, so it did not sleep).
 **The answers were wrong, and that is the AI, not the voice:** "2+2" gave "तीन" (3) once, "5+6" gave 7, "6 जोड़ो" gave "6 ही", "5+6" again gave "5+5=10". The jokes made no sense. "Move forward two steps" and "How are you" got robot-disclaimer chat. The weather question was correctly refused.
 Cause: a small local 3B model (Llama 3.2 3B, 4-bit) is weak at Hindi and arithmetic. Options: rules for maths/time/name/commands (exact and faster), or an online brain (needs keys, Tarun's side).
+
+## Live test, rules + language switching (19 Dec, Karan, MacBook, 30 cm, `--lang auto`)
+**Worked:** "What is 2+2" (English and Hindi), time, joke, Hindi name, Hindi light off (led_off approved), movement refused in English and Hindi, "turn off" switched off.
+**Not good:**
+- Speed in `auto` mode: wait after the sentence 1.1 s (one pass) or 2.2 s (second pass), first sound 1.4-3.9 s. English-only mode is 0.8 s median, so `auto` costs about +0.6 to +1.5 s.
+- Hindi recognition in `auto` was weaker than forced Hindi: "अभी कितने बजे हैं" -> "अब इक इतने बज़े हैं", "भारत की राजधानी" -> "बारत की राज धानी", a joke request garbled. Voice level was often -40 dBFS (too quiet) at the start.
+- The language lock phrases ("speak Hindi", "speak English", "automatic language") were never heard, so they are untested live.
+- "Turn on the light" was cut to "Turn on the" (answered wrongly by the AI): fixed afterwards by listening on when a sentence ends in "the/a/to/and/on..." (not re-tested live).
+- Tried English-first speech-to-text instead of auto-first: Hindi accuracy dropped from 18/20 to 11/20 Devanagari (forced English translates Hindi confidently), so it was reverted.
+**Advice:** for the demo use the fixed modes (`--lang en` 0.8 s, `--lang hi` 1.2 s median) or the spoken lock; use `auto` only where the extra second is fine.
