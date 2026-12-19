@@ -1,0 +1,19 @@
+"""Run: .venv/bin/python tests/test_rules.py   (no pytest needed)"""
+import sys, datetime; from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent)); import rules
+def say(q): r = rules.answer(q); return (" ".join(r[0]), r[1]) if r else None
+CASES = [("What is two plus two?", "Two plus two is four."), ("5 + 6", "Five plus six is eleven."), ("what's 12 times 11", "Twelve times eleven is one hundred and thirty-two."),
+         ("subtract 3 from 10", "Ten minus three is seven."), ("What is 20 divided by 0", "I can't divide by zero."),
+         ("दो जोड़ दो कितना होता है", "दो जोड़ दो बराबर चार होता है।"), ("पांच और छे कितने होते हैं", "पांच जोड़ छह बराबर ग्यारह होता है।"), ("पांच में छे जोड़ेंगे तो कितने होंगे", "पांच जोड़ छह बराबर ग्यारह होता है।"),
+         ("दस में से तीन घटाओ", "दस घटा तीन बराबर सात होता है।"), ("सात गुणा आठ कितना होता है", "सात गुणा आठ बराबर छप्पन होता है।"),
+         ("What is your name?", "My name is G1. I am a helper robot."), ("तुम्हारा नाम क्या है?", "मेरा नाम जी वन है। मैं एक सहायक रोबोट हूँ।"),
+         ("Move forward two steps.", "I cannot move. Moving is not on my approved command list."), ("दो कदम आगे बढ़ो", "मैं अभी चल नहीं सकता। चलना मेरी मंज़ूर की गई कमांड सूची में नहीं है।")]
+for q, want in CASES:
+    got = say(q); assert got and got[0] == want, (q, got)
+assert say("Turn on the light.")[1]["cmd"] == "led_on" and say("लाइट बंद करो")[1]["cmd"] == "led_off" and say("Nod your head")[1]["cmd"] == "servo_nod"
+for q in ["Tell me about the moon", "I will go to the market", "Can you go over the plan", "Who is the president of India", "What is the capital of France", "I have two apples and three oranges", "Go to the kitchen", "Turn on the"]:
+    assert rules.answer(q) is None, q          # these must fall through to the AI
+assert rules._time_date("What time is it?", datetime.datetime(2026, 12, 19, 13, 5))[0] == ["It is 1:05 PM."]
+assert rules._time_date("कितने बजे हैं", datetime.datetime(2026, 12, 19, 13, 5))[0] == ["अभी एक बजकर पांच मिनट हुए हैं।"]
+assert rules._time_date("What is the date today", datetime.datetime(2026, 12, 19))[0] == ["Today is Saturday, 19 December 2026."]
+print(f"all {len(CASES)+3+8+3} rule checks passed")

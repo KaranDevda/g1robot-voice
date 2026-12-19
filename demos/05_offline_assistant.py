@@ -52,7 +52,9 @@ if __name__ == "__main__":
         sd.default.device = (i_in, i_out)
     print(f"mic: {sd.query_devices(kind='input')['name']}  |  speaker: {sd.query_devices(kind='output')['name']}")
     model, wlang = MODES[args.lang]; ui = "hi" if args.lang == "hi" else "en"
-    def say(key): a, r = tts(SAY[ui][key], ui); play(a, r)
+    def say(key):
+        import rules; L = rules.LANG; u = "hi" if (L["mode"] == "hi" or (L["mode"] == "auto" and L["last"] == "hi") or args.lang == "hi") else "en"   # follows the language you spoke last
+        a, r = tts(SAY[u][key], u); play(a, r)
     started = []   # model servers this run started (stopped again on exit; ones that were already running are left alone)
     if not _up(f"http://127.0.0.1:{PORTS['whisper']}/"): started.append(f"whisper-server.*--port {PORTS['whisper']}")
     if not _up(f"http://127.0.0.1:{PORTS['llama']}/health"): started.append(f"llama-server.*--port {PORTS['llama']}")
