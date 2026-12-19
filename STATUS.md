@@ -46,3 +46,7 @@ Pi / ESP32 steps wait for hardware.
 - Clean voice playback works (0 underruns). Barge-in with the robot's own voice in the same room: an echo canceller (`aec.py`, numpy) removes only about 6 dB on this MacBook (speaker/mic path is not linear enough), and the speaker check cannot separate Karan from the robot's own echo (robot alone scored up to 0.59, Karan 0.58-0.63): `tests/test_barge.py` showed a false self-interruption.
 - So: barge-in is **off on the MacBook speakers** and **on with earbuds/headset** (no echo into the mic). The earbuds path is built (`_speak_plain(barge=True)`) but **not tested with real earbuds yet**.
 - Removed the 4 s noise at start-up (echo training); it was not helping.
+
+## 19 Dec, night: barge-in with earbuds (Airdopes Ultra Plus as speaker, MacBook mic) - WORKS
+Live test, Karan: 7 of 7 interruptions caught ("Stop", "Wait", "Hey stop", a new question). The robot went quiet **218-246 ms** after the first sound of the voice (one at 451 ms), voice match 0.55-0.65. No self-interruptions. Run: `demos/05_offline_assistant.py --mic MacBook --speaker Airdopes`.
+Found and fixed in the same test: after an interruption "Stop"/"Wait" was treated as "go to sleep" or as a new question (the AI answered it at length); now it only stops talking and keeps listening. One short sentence was rejected by the speaker check (0.53): in conversation the threshold is 0.55 (wake phrase stays 0.62). Still not working on the MacBook's own speakers.
