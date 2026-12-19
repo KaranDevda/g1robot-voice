@@ -258,7 +258,7 @@ def _cloud_open(history, text):
     now = time.strftime("%A %d %B %Y, %H:%M")
     try:
         r = requests.post(os.environ.get("G1_CLOUD_URL", "https://api.anthropic.com/v1/messages"), headers={"x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json"},
-                          json={"model": os.environ.get("G1_CLOUD_MODEL", "claude-haiku-5-5"), "max_tokens": 400, "temperature": 0.3, "stream": True,
+                          json={"model": os.environ.get("G1_CLOUD_MODEL", "claude-haiku-5-5"), "max_tokens": 400, "stream": True,
                                 "system": CLOUD_SYSTEM + f" Current local date and time: {now}." + lang_hint(text),
                                 "messages": history[-8:] + [{"role": "user", "content": text}]}, timeout=15, stream=True)
         r.raise_for_status(); return r

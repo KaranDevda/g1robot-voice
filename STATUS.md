@@ -29,3 +29,9 @@ _Updated 18 Dec. Target hardware: Raspberry Pi 6/8 GB (no Jetson)._
 | Real-voice accuracy check | Not done (needs Karan's logs) |
 
 Pi / ESP32 steps wait for hardware.
+
+## 19 Dec, evening
+| Item | Status |
+|---|---|
+| Only my voice (speaker verification) | Built: `speaker.py`, `scripts/enroll_voice.py` (resemblyzer). Voiceprint from 158 of Karan's clips. Against 72 synthetic voices: Karan lowest score 0.61, others highest 0.56, threshold set to 0.62. **Real other people not tested yet.** On by default in demo 05 (`--anyone` turns it off). The voiceprint file is not committed |
+| Cloud brain (accurate answers) | Built: `--brain cloud` (Claude via ANTHROPIC_API_KEY, falls back to local). Parser checked with a fake server (`tests/test_cloud_stream.py`). **Not tested against the real API: no key yet.** Questions leave the machine in this mode |
