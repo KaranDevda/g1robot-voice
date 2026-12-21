@@ -47,6 +47,17 @@ def save_heard(audio, n):
     d = Path(__file__).parent.parent/"out/live"; d.mkdir(parents=True, exist_ok=True); save_wav(d/f"heard_{n:03d}.wav", audio)
 
 
+_PHANTOM = {"thank you", "thanks", "thank you so much", "bye", "bye bye", "goodbye", "you", "okay", "ok", "yeah", "yes", "no", "hmm", "uh", "um", "oh", "so", "the", "i", "what", "thanks for watching",
+            "धन्यवाद", "शुक्रिया", "बाय", "ठीक है", "हाँ", "हां", "नहीं", "हम्म", "अच्छा", "ओके"}
+def _is_phantom(text, level, speech_ms):
+    """Whisper invents short polite phrases on faint noise ('Thank you.', 'Bye.', 'धन्यवाद'). A real 'thank you' is spoken at normal level for at least 0.6 s."""
+    import re as _r
+    raw = text.strip()
+    if not raw or raw.startswith("[") or raw.startswith("("): return True
+    t = _r.sub(r"[.,!?;:\"'()\[\]\-।]", " ", raw.lower()).strip(); t = _r.sub(r"\s+", " ", t)      # ASCII punctuation and the danda only: \w would strip Devanagari vowel signs
+    if not t: return True
+    return t in _PHANTOM and (level < -38 or speech_ms < 600)
+
 def _log_turn(heard, replied, lang, n):
     """Conversation track: what the speech-to-text heard and what the robot answered, one JSON line per turn (out/live/conversation_<date>.jsonl), so wrong answers can be traced to a misheard question or a bad reply."""
     import json, datetime
@@ -84,7 +95,8 @@ if __name__ == "__main__":
     if not _up(f"http://127.0.0.1:{PORTS['whisper']}/"): started.append(f"whisper-server.*--port {PORTS['whisper']}")
     if not _up(f"http://127.0.0.1:{PORTS['llama']}/health"): started.append(f"llama-server.*--port {PORTS['llama']}")
     ensure_whisper(model, wlang); ensure_llama()
-    if args.lang in ("auto", "hi") and os.environ.get("G1_PROFILE") != "pi":
+    if args.lang == "auto": ensure_whisper("small.en", "en", port=PORTS["whisper_en"])      # dedicated fast English recogniser next to the Hindi one: both run on every sentence in auto mode
+    if args.lang in ("auto", "hi") and os.environ.get("G1_PROFILE") != "pi" and os.environ.get("G1_HI_ACCURATE") == "1":
         from g1voice import ensure_whisper as _ew; _ew("large-v3", "hi", port=PORTS["whisper_hi"]); started.append(f"whisper-server.*--port {PORTS['whisper_hi']}")   # accurate Hindi model next to the fast one
     was_up = _up(f"http://127.0.0.1:{MAYA_PORT}/health")
     if ensure_maya():
@@ -108,11 +120,13 @@ if __name__ == "__main__":
             if args.lang != "hi": rules_mod = __import__("rules"); rules_mod.LANG.update({"mode": "auto", "last": "en"})   # every new wake-up starts in the language you speak, not in a leftover Hindi lock
             say("yes"); print("Awake. Talk to me. Say 'stop' or 'sleep' to sleep, 'turn off' to quit.")
             while True:
-                audio = record_until_silence(max_s=IDLE_S+15, start_timeout_s=IDLE_S, prefix=prefix, silence_ms=SIL_MS, early_ms=120, early_fn=lambda a: stt_talk(a, wlang)); prefix = None
+                audio = record_until_silence(max_s=IDLE_S+15, start_timeout_s=IDLE_S, prefix=prefix, silence_ms=SIL_MS, early_ms=250, early_fn=lambda a: stt_talk(a, wlang)); prefix = None
                 if audio is None: print(f"({IDLE_S} s without speech; loudest sound the mic gave me: {_REC['max_db']:.0f} dBFS, normal quiet room is about -50, your voice about -25) going to sleep"); say("idle"); break
                 if mine_talk is not None:
                     ok, sc = mine_talk(audio)
                     if not ok: print(f"   (not your voice, ignored: voice match {sc:.2f})"); continue
+                lv = level_db(audio)
+                if _REC.get("speech_ms", 0) < 240 or lv < -52: print(f"   (ignored: background noise, {_REC.get('speech_ms', 0)} ms of speech, {lv:.0f} dBFS)"); continue     # nothing was really said: no speech-to-text, no reply
                 n += 1; save_heard(audio, n); t_end = time.time(); early = _REC["early"]; text = early.result() if early is not None else stt_talk(audio, wlang); print(f"You: {text}   [your voice level {level_db(audio):.0f} dBFS{' - TOO QUIET, speak louder or closer' if level_db(audio) < -42 else ''}; speech-to-text: {'was already done' if early is not None else ''} waited {time.time()-t_end:.2f}s]")
                 if args.lang in ("en", "en-fast", "auto") and re.search(r"\b(the|a|an|to|and|of|on|in|my|your|turn|then|please)\W*$", text.strip().lower()) and _REC.get("frag", 0) < 2:   # stopped mid-sentence ("Turn on the ..."): keep listening and join the next part
                     _REC["frag"] = _REC.get("frag", 0) + 1; prefix = audio; print("   (sentence not finished, listening on...)"); continue
@@ -121,6 +135,7 @@ if __name__ == "__main__":
                     just_interrupted = False; print("   (you cut in: stopped talking, listening)"); continue          # 'Stop'/'Wait' after an interruption is just the interruption, not a new question and not 'go to sleep'
                 just_interrupted = False
                 what = intent(text)
+                if _is_phantom(text, level_db(audio), _REC.get("speech_ms", 0)): print(f"   (ignored: '{text}' looks like noise, not speech)"); continue
                 if what == "noise": continue                       # nothing real was said: keep listening, no reply
                 if what == "off": say("off"); print("Switched off. Microphone closed."); raise SystemExit
                 if what == "sleep": say("sleep"); break
