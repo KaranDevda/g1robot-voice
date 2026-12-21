@@ -297,7 +297,8 @@ def _stt_auto(samples):
         return ("" if (not t.strip() or t.strip().startswith(("[", "(")) or is_prompt_echo(t)) else t), lp
     # The small English model invents fluent first-person statements on Hindi audio ("I'm a doctor.", "I play golf."); real commands/questions to a robot rarely start that way, so those never end the search early.
     susp = _re.compile(r"^\W*(i|i'm|im|i am|i've|i'll|i will|i have|i don't|i do|we|he|she|they|it's|it is|thank|no|yes|oh|ah|hey you|hail|there|this is|that's|that is|you're|you are|let's)\b", _re.I)
-    def sure_en(t, lp): return bool(t) and _script(t) == "latin" and not susp.match(t) and ((lp >= -0.25 and len(t.split()) >= 2) or (lp >= -0.2 and rules.would_answer(t)))
+    short_ok = {"stop", "wait", "sleep", "hello", "hi", "pause", "enough", "quiet", "yes", "no", "okay", "ok", "one moment", "hold on"}      # one-word commands: waiting for the Hindi pass cost 2.5 s on a plain 'Stop.'
+    def sure_en(t, lp): return bool(t) and _script(t) == "latin" and not susp.match(t) and ((lp >= -0.25 and len(t.split()) >= 2) or (lp >= -0.3 and _re.sub(r"[^a-z ]", "", t.lower()).strip() in short_ok) or (lp >= -0.2 and rules.would_answer(t)))
     def sure_hi(t, lp): return _script(t) == "deva" and lp >= -0.12 and _hindi_evidence(t)
     # The two recognisers share one GPU, so they run one after the other (running both at once made each 3x slower): the language spoken last goes first and ends the search when it is sure.
     if L["last"] == "hi":
