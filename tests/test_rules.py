@@ -23,3 +23,5 @@ for q, must in [("Who is the president of India", "out of date"), ("What is your
                 ("What is today's date?", "2026"), ("Are you a boy or a girl?", "robot"), ("आपको किसने बनाया?", "टीम"), ("शौचालय कहाँ है?", "स्टाफ")]:
     r = rules.answer(q); assert r and must in r[0][0], q
 print("robot-fact rule checks passed")
+assert rules.would_answer("What is two plus three?") and not rules.would_answer("Tell me about the moon"); assert rules.LANG["mode"] == "auto"
+print("would_answer ok")

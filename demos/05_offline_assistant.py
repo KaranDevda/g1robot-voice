@@ -46,12 +46,19 @@ def intent(text):
 def save_heard(audio, n):
     d = Path(__file__).parent.parent/"out/live"; d.mkdir(parents=True, exist_ok=True); save_wav(d/f"heard_{n:03d}.wav", audio)
 
+
+def _log_turn(heard, replied, lang, n):
+    """Conversation track: what the speech-to-text heard and what the robot answered, one JSON line per turn (out/live/conversation_<date>.jsonl), so wrong answers can be traced to a misheard question or a bad reply."""
+    import json, datetime
+    d = Path(__file__).parent.parent/"out/live"; d.mkdir(parents=True, exist_ok=True)
+    with open(d/f"conversation_{datetime.date.today():%Y%m%d}.jsonl", "a", encoding="utf-8") as f:
+        f.write(json.dumps({"time": datetime.datetime.now().isoformat(timespec="seconds"), "audio": f"heard_{n:03d}.wav", "lang_mode": lang, "heard": heard, "replied": replied}, ensure_ascii=False) + "\n")
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(); ap.add_argument("--lang", choices=list(MODES), default="en-fast", help="en-fast (default, fastest English) | en | hi | auto (slowest: two listening passes)"); ap.add_argument("--barge-in", action=argparse.BooleanOptionalAction, default=None, help="talk over the robot and it stops. Default: ON with earbuds/headset, OFF on the MacBook's own speakers (on those the robot hears itself and cuts itself off; tested 19 Dec)")
     ap.add_argument("--profile", choices=["mac", "pi"], default="mac", help="pi = small CPU-only models for a Raspberry Pi 5 (6-8 GB)"); ap.add_argument("--mic", default="", help="part of the name of the microphone to use, e.g. --mic MacBook (the BEST setup for barge-in: laptop mic + earbuds as --speaker Boat)")
     ap.add_argument("--echo-cancel", action=argparse.BooleanOptionalAction, default=None, help="laptop speakers: use macOS echo cancellation for the microphone (default ON on a Mac with built-in speakers)"); ap.add_argument("--speaker", default="", help="part of the name of the speaker to use, e.g. --speaker Boat")
     ap.add_argument("--brain", choices=["auto", "local", "cloud"], default="auto", help="cloud = Claude (needs ANTHROPIC_API_KEY and internet; questions leave this machine; falls back to local); local = offline 3B model; auto = cloud if a key is set")
-    ap.add_argument("--lead-in", action=argparse.BooleanOptionalAction, default=True, help="open questions: say a short lead-in (Hmm. / Okay. / ठीक है।) at once while the answer is prepared; the printed times say when the real answer starts"); ap.add_argument("--anyone", action="store_true", help="let any voice wake and talk to the robot (default: only the enrolled voice, see scripts/enroll_voice.py)")
+    ap.add_argument("--lead-in", action=argparse.BooleanOptionalAction, default=False, help="open questions: say a short lead-in (Hmm. / Okay. / ठीक है।) at once while the answer is prepared; the printed times say when the real answer starts"); ap.add_argument("--anyone", action="store_true", help="let any voice wake and talk to the robot (default: only the enrolled voice, see scripts/enroll_voice.py)")
     ap.add_argument("--device", default="", help="part of the name of the mic AND speaker to use, e.g. --device MacBook (default: the Mac's current default devices, which may be Bluetooth earbuds)"); args = ap.parse_args()
     if args.device or args.mic or args.speaker:   # pick mic and speaker by name, without changing the Mac's own settings
         ds = sd.query_devices(); find = lambda ch, name: next((i for i, d in enumerate(ds) if name.lower() in d["name"].lower() and d[ch] > 0), None)
@@ -98,12 +105,12 @@ if __name__ == "__main__":
             hist, prefix, just_interrupted = [], None, False
             say("yes"); print("Awake. Talk to me. Say 'stop' or 'sleep' to sleep, 'turn off' to quit.")
             while True:
-                audio = record_until_silence(max_s=IDLE_S+15, start_timeout_s=IDLE_S, prefix=prefix, silence_ms=SIL_MS, early_ms=120, early_fn=lambda a: stt(a, wlang)); prefix = None
+                audio = record_until_silence(max_s=IDLE_S+15, start_timeout_s=IDLE_S, prefix=prefix, silence_ms=SIL_MS, early_ms=120, early_fn=lambda a: stt_talk(a, wlang)); prefix = None
                 if audio is None: print(f"({IDLE_S} s without speech; loudest sound the mic gave me: {_REC['max_db']:.0f} dBFS, normal quiet room is about -50, your voice about -25) going to sleep"); say("idle"); break
                 if mine_talk is not None:
                     ok, sc = mine_talk(audio)
                     if not ok: print(f"   (not your voice, ignored: voice match {sc:.2f})"); continue
-                n += 1; save_heard(audio, n); t_end = time.time(); early = _REC["early"]; text = early.result() if early is not None else stt(audio, wlang); print(f"You: {text}   [your voice level {level_db(audio):.0f} dBFS{' - TOO QUIET, speak louder or closer' if level_db(audio) < -42 else ''}; speech-to-text: {'was already done' if early is not None else ''} waited {time.time()-t_end:.2f}s]")
+                n += 1; save_heard(audio, n); t_end = time.time(); early = _REC["early"]; text = early.result() if early is not None else stt_talk(audio, wlang); print(f"You: {text}   [your voice level {level_db(audio):.0f} dBFS{' - TOO QUIET, speak louder or closer' if level_db(audio) < -42 else ''}; speech-to-text: {'was already done' if early is not None else ''} waited {time.time()-t_end:.2f}s]")
                 if args.lang in ("en", "en-fast", "auto") and re.search(r"\b(the|a|an|to|and|of|on|in|my|your|turn|then|please)\W*$", text.strip().lower()) and _REC.get("frag", 0) < 2:   # stopped mid-sentence ("Turn on the ..."): keep listening and join the next part
                     _REC["frag"] = _REC.get("frag", 0) + 1; prefix = audio; print("   (sentence not finished, listening on...)"); continue
                 _REC["frag"] = 0
@@ -118,7 +125,7 @@ if __name__ == "__main__":
                 import rules
                 lead = pick_filler(text) if (args.lead_in and not rules.would_answer(text)) else None      # open question: a short spoken lead-in covers the AI's thinking time
                 done, pre, first, spoken = speak_stream(timed(ask_stream(hist, text, brain, should_stop=ev.is_set), t_end), barge_in=args.barge_in, t_start=t_end, stop=ev, lead=lead)
-                print(f"G1:  {spoken}"); n_st, ms_st = _ECHO.get("stalls", (0, 0)); print(f"   [voice gaps: {n_st}, longest {ms_st} ms]"); print((f"   [last word -> first sound: {first+SIL_MS/1000:.2f}s  (= {SIL_MS/1000:.2f}s end-of-speech wait + {first:.2f}s thinking and starting to speak)]" + (f"  [lead-in; the real answer starts at about {max(_ECHO['content_ready']-t_end+SIL_MS/1000, first+SIL_MS/1000+(len(lead)/24000+0.08)) :.2f}s]" if lead is not None and _ECHO.get("content_ready") else "")) if first else "   [no reply]")
+                print(f"G1:  {spoken}"); _log_turn(text, spoken, args.lang, n); n_st, ms_st = _ECHO.get("stalls", (0, 0)); print(f"   [voice gaps: {n_st}, longest {ms_st} ms]"); print((f"   [last word -> first sound: {first+SIL_MS/1000:.2f}s  (= {SIL_MS/1000:.2f}s end-of-speech wait + {first:.2f}s thinking and starting to speak)]" + (f"  [lead-in; the real answer starts at about {max(_ECHO['content_ready']-t_end+SIL_MS/1000, first+SIL_MS/1000+(len(lead)/24000+0.08)) :.2f}s]" if lead is not None and _ECHO.get("content_ready") else "")) if first else "   [no reply]")
                 just_interrupted = bool(done)
                 if done: prefix = pre; print(f"   (interrupted: listening; stopped after {_ECHO.get('stop_ms', 0)} ms of your voice)"); print(f"   debug: {_ECHO.get('dbg')}")
                 print("   listening...")

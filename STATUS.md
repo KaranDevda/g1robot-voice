@@ -72,3 +72,13 @@ Analysed `78/xiaozhi-esp32` (MIT, firmware) and `espressif/esp-sr` (wake word + 
 - Found the local AI inventing robot facts: battery 92 %, "factory in California", "Cybernetic Systems", a washroom location, today's date as 2023, a stale US president, "I can walk/dance/sing".
 - Fixed with exact rules in `rules.py` (`_faq`): who made you, what can you do, gender, age, where from, battery, internet, building directions (says it does not know, ask staff), dance/sing/fetch (refused), feelings, are you a robot, help, goodbye, company, office-holders (says it cannot check, no guessing); "what is today's date" now works. English and Hindi. `tests/test_rules.py` extended; the old test that sent "Who is the president of India" to the AI was changed on purpose.
 - General knowledge (capital, AI, how the moon/robots work) still comes from the local AI and was correct in this run; Hindi general facts 10/12 (see above). Cloud brain would improve this. Not checked by voice, text only.
+
+## 21 Dec, afternoon: live Hindi test findings and fixes
+- **Root cause of "Hindi not understood":** an old English-only whisper server (small.en) from Saturday was reused even with `--lang hi`. `ensure_whisper` now restarts the server if the running model differs.
+- Hindi hint prompt for conversation turns (`stt_talk`, `HI_PROMPT`): "एक चुटक लास नौग" -> "एक चुटकुला सुनाओ"; quiet/whispered speech is boosted before recognition (`_boost_quiet`, up to 21 dB; tested on a quieted copy of a normal clip, not real whispering).
+- Spoken lead-in ("okay / accha") is now off by default (`--lead-in` turns it on).
+- Conversation log: `out/live/conversation_<date>.jsonl` (heard, replied, audio file) for every turn.
+- `run_g1.sh`: one command, `--lang auto`, laptop mic + echo cancellation, `--anyone`.
+- Bugs found and fixed: `rules.would_answer` was missing (the demo crashed on the first open question since the lead-in commit); the office-holder rule wrongly caught "भारत के पहले प्रधानमंत्री कौन थे" (history); `re` not imported in a new helper.
+- Tested Ollama `qwen2.5:7b` as the local brain (`G1_LOCAL_URL` / `G1_LOCAL_MODEL`): Hindi facts 6/12, worse than Llama 3B (10/12). Not used.
+- Still weak: Hindi speech-to-text on real speech with the laptop mic + echo cancellation (e.g. "बत्ती जलाओ" heard as "दीनी जलाओ"), auto-language mode (misdetects), Hindi answers from the 3B model. Full whisper large-v3 downloaded for a comparison that was not finished. Earbuds + laptop mic (no echo cancellation) should give cleaner audio.

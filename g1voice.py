@@ -192,7 +192,11 @@ def _up(url):
 
 def ensure_whisper(model="small.en", lang="en"):
     url = f"http://127.0.0.1:{PORTS['whisper']}/"
-    if _up(url): return
+    if _up(url):
+        # A server left running from an earlier run may hold a different model (21 Dec: an old English-only small.en server was reused, so Hindi speech came out as English text). Reuse it only if it is the model asked for.
+        run = subprocess.run(["pgrep", "-fl", f"whisper-server.*--port {PORTS['whisper']}"], capture_output=True, text=True).stdout
+        if str(WHISPER_MODELS[model]) in run: return
+        subprocess.run(["pkill", "-f", f"whisper-server.*--port {PORTS['whisper']}"]); time.sleep(1.5)
     env = dict(os.environ, DYLD_LIBRARY_PATH=str(WHISPER_BIN))
     extra = ["--prompt", STT_PROMPT, "-bs", "5"] if model.endswith(".en") or lang == "en" else []   # the English hint would bias Hindi/auto towards English
     subprocess.Popen([str(WHISPER_BIN/"whisper-server"), "-m", str(WHISPER_MODELS[model]), "--port", str(PORTS["whisper"]), "-l", lang, "-t", "4", "-nt", "-ac", "768", "-nf"] + (["-ng"] if PROFILE == "pi" else []) + extra,   # -ac 768: only the first 15 s of audio window (utterances are <= 13 s): turbo 1.25 s -> 0.6 s, same words
@@ -204,6 +208,7 @@ def ensure_whisper(model="small.en", lang="en"):
     raise RuntimeError("whisper server did not start")
 
 def ensure_llama():
+    if os.environ.get("G1_LOCAL_URL"): return          # another local model server (Ollama) is used: do not start the 3B one
     url = f"http://127.0.0.1:{PORTS['llama']}/health"
     if _up(url): return
     subprocess.Popen(["llama-server", "-m", str(LLAMA_MODEL), "--port", str(PORTS["llama"])] + (["-c", "1024", "-ngl", "0", "-t", "4"] if PROFILE == "pi" else ["-c", "2048", "-ngl", "99"]), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -213,10 +218,21 @@ def ensure_llama():
     raise RuntimeError("llama server did not start")
 
 # ---- speech to text ---------------------------------------------------------
+def _boost_quiet(samples):
+    """Whispered or distant speech reaches Whisper too quiet and is lost. Raise it towards normal speech level (about -22 dBFS RMS), at most 12x (21 dB). Near-silence (below -58 dBFS) is left alone so room noise is not turned into words."""
+    x = np.asarray(samples)
+    if x.dtype != np.int16: return samples
+    f = x.astype(np.float32); rms = float(np.sqrt(np.mean(f * f)) + 1e-9)
+    db = 20 * np.log10(rms / 32768)
+    if db < -58 or db > -30: return samples
+    g = min(10 ** ((-22 - db) / 20), 12.0, 32000 / (float(np.max(np.abs(f))) + 1))
+    return np.clip(f * g, -32768, 32767).astype(np.int16) if g > 1.2 else samples
+
 def _post_stt(samples, lang, prompt=None):
     """One whisper request. Returns (text, mean avg_logprob of the segments, language Whisper heard): the logprob is how sure Whisper is."""
     d = {"response_format": "verbose_json", "language": lang, "temperature": "0.0"}
     if prompt: d["prompt"] = prompt
+    samples = _boost_quiet(samples)
     r = requests.post(f"http://127.0.0.1:{PORTS['whisper']}/inference", files={"file": ("a.wav", wav_bytes(samples), "audio/wav")}, data=d, timeout=120)
     r.raise_for_status(); j = r.json(); seg = j.get("segments") or [{}]
     return j.get("text", "").strip(), sum(s_.get("avg_logprob", 0.0) for s_ in seg)/len(seg), j.get("language", "")
@@ -242,6 +258,14 @@ def _stt_auto(samples):
     else: pick = en or hi
     if not pick: return ""
     L["last"] = pick[2]; return pick[1]
+
+HI_PROMPT = "यह एक रोबोट से हिंदी में बातचीत है। नमस्ते, आपका नाम क्या है? एक चुटकुला सुनाओ। समय क्या हुआ है? भारत की राजधानी क्या है? दो जमा तीन कितना होता है? बत्ती जलाओ।"   # 21 Dec: a Hindi hint raises accuracy on everyday Hindi (e.g. 'एक चुटक लास नौग' -> 'एक चुटकुला सुनाओ')
+def stt_talk(samples, lang="en"):
+    """Speech-to-text for the conversation (not the wake word): Hindi gets the Hindi hint prompt; if Whisper just repeats the hint on silence, it is dropped."""
+    if lang != "hi": return stt(samples, lang)
+    text = _post_stt(samples, "hi", HI_PROMPT)[0]
+    clean = lambda x: __import__("re").sub(r"[\s।?.,!]+", "", x)
+    return "" if (len(clean(text)) >= 0.5 * len(clean(HI_PROMPT)) and clean(text) in clean(HI_PROMPT)) else text
 
 def stt(samples, lang="en", prompt=None):
     if lang == "auto": return _stt_auto(samples)
@@ -297,7 +321,7 @@ def ask(history, text, mode="local"):
         base, key, model = os.environ["ASKG1_BASE_URL"].rstrip("/"), os.environ["ASKG1_API_KEY"], os.environ.get("ASKG1_MODEL", "g1-chat")
         url, headers = f"{base}/v1/chat/completions", {"authorization": f"Bearer {key}"}
     else:
-        url, headers, model = f"http://127.0.0.1:{PORTS['llama']}/v1/chat/completions", {}, "local"
+        url, headers, model = os.environ.get("G1_LOCAL_URL") or f"http://127.0.0.1:{PORTS['llama']}/v1/chat/completions", {}, os.environ.get("G1_LOCAL_MODEL", "local")   # G1_LOCAL_URL/G1_LOCAL_MODEL: use a bigger local model (e.g. Ollama qwen2.5:7b) instead of the 3B llama-server
     shots, hrule = hindi_context(text)
     msgs = [{"role": "system", "content": SYSTEM + lang_hint(text) + hrule}] + shots + history[-10:] + [{"role": "user", "content": text + " (" + lang_hint(text).strip() + ")"}]   # the reminder sits in the user turn too: the 3B model follows it better than the system prompt, and no longer answers English in Hindi after a Hindi turn
     
@@ -339,7 +363,7 @@ def ask_stream(history, text, mode="local", should_stop=lambda: False, min_words
         base, key, model = os.environ["ASKG1_BASE_URL"].rstrip("/"), os.environ["ASKG1_API_KEY"], os.environ.get("ASKG1_MODEL", "g1-chat")
         url, headers = f"{base}/v1/chat/completions", {"authorization": f"Bearer {key}"}
     else:
-        url, headers, model = f"http://127.0.0.1:{PORTS['llama']}/v1/chat/completions", {}, "local"
+        url, headers, model = os.environ.get("G1_LOCAL_URL") or f"http://127.0.0.1:{PORTS['llama']}/v1/chat/completions", {}, os.environ.get("G1_LOCAL_MODEL", "local")   # G1_LOCAL_URL/G1_LOCAL_MODEL: use a bigger local model (e.g. Ollama qwen2.5:7b) instead of the 3B llama-server
     shots, hrule = hindi_context(text)
     msgs = [{"role": "system", "content": SYSTEM + lang_hint(text) + hrule}] + shots + history[-10:] + [{"role": "user", "content": text + " (" + lang_hint(text).strip() + ")"}]   # the reminder sits in the user turn too: the 3B model follows it better than the system prompt, and no longer answers English in Hindi after a Hindi turn
     
