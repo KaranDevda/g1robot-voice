@@ -9,7 +9,7 @@ Full web research with source links: `research/web-findings.md`. Code: `demos/`,
 | Speaker output demo (02) | RAN: tone, English and Hindi speech played |
 | Speech-to-text and language benchmark (06) | RAN, numbers below |
 | Whole chain speak -> text -> AI -> speech (07) | RAN with synthetic speech and a local AI: works, 0.7 to 1.0 s |
-| Live voice loop with a human voice (03), wake word (04), offline assistant (05) | Code written, NOT yet run with a real speaker; no result claimed |
+| Live voice loop with a human voice (03), wake word (04), offline assistant (05) | Run live on the Mac with a real voice (see STATUS.md, 17-21 Dec); not yet run on the Pi or ESP32 |
 | Anything on Raspberry Pi 4, ESP32-S3, Pico or Arduino | NOT done: no hardware in hand yet. All numbers below are from a Mac, not from the robot |
 
 ## 2. Measured on this Mac (not the Pi)
