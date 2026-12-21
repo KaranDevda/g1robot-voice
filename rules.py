@@ -135,7 +135,9 @@ def _smalltalk(text):
         return R("You are welcome.", "आपका स्वागत है।")
     if re.search(r"\b(tell me |say |tell )?(a |an )?(short |small |funny )?joke\b|चुटकुला|जोक", t):
         return ([random.choice(_JOKES_HI)] if hi else [random.choice(_JOKES_EN)], None)
-    explain = re.search(r"\b(how|why|what causes|explain|tell me about|what is)\b.*\b(rain|temperature)\b", t) and not re.search(r"\b(today|tomorrow|tonight|now|outside|right now|going to|will it|is it)\b", t)   # 'explain how rain forms' is a science question, not a weather request
+    live = re.search(r"\b(today|tomorrow|tonight|now|outside|right now|currently|going to|will it|is it|this (morning|afternoon|evening|week)|forecast|here|in [a-z]+)\b|आज|कल|अभी|बाहर|यहाँ|यहां", t)
+    knowledge = re.search(r"\b(difference|different|climate|define|definition|meaning|mean|explain|why|how does|how do|how is|how are|what causes|cause|causes|types?|kinds?|seasons?|science|formed?|forms?|tell me about|what is|what are)\b|अंतर|फर्क|समझा|क्यों|कैसे (होती|होता|बनती|बनता)|क्या होता है|क्या होती है|परिभाषा|मतलब", t)
+    explain = knowledge and not live   # 'explain how rain forms' or 'difference between weather and climate' is a science question, not a request for today's weather
     if not explain and re.search(r"\b(weather|temperature|forecast|rain|raining|rainy)\b|मौसम|तापमान|बारिश", t):
         return R("I have no internet, so I cannot check the live weather.", "मेरे पास इंटरनेट नहीं है, इसलिए मैं अभी का मौसम नहीं बता सकता।")
     return None
