@@ -97,7 +97,7 @@ _MON_HI = "जनवरी फरवरी मार्च अप्रैल �
 def _time_date(text, now=None):
     t = _norm(text); hi = _is_hi(text); now = now or _dt.datetime.now()
     ask_time = re.search(r"\bwhat('?s| is) the time\b|\bwhat time\b|\bcurrent time\b|\btell me the time\b|\bwhat time is it\b|कितने बजे|समय क्या|टाइम क्या|क्या समय|क्या टाइम|समय बताओ|टाइम बताओ", t)
-    ask_date = re.search(r"\bwhat('?s| is)( the)? (today'?s? )?(date|day)\b|\bwhich day\b|\bwhat day\b|\btoday'?s date\b|आज कौन सा दिन|आज क्या दिन|आज की तारीख|आज कौनसा दिन|आज कौन सी तारीख|आज क्या तारीख|तारीख क्या", t)
+    ask_date = re.search(r"\bwhat('?s| is)( the)? (today'?s? )?(date|day)\b|\bwhich day\b|\bwhat day\b|\btoday'? ?s date\b|\b(the |today'? ?s )?date today\b|\bwhat is the date\b|आज कौन सा दिन|आज क्या दिन|आज की तारीख|आज कौनसा दिन|आज कौन सी तारीख|आज क्या तारीख|तारीख क्या", t)
     if ask_date:
         d = now.weekday()
         return ([f"आज {_DAYS_HI[d]} है, {_say_num(now.day, 'hi')} {_MON_HI[now.month-1]} {now.year}।"] if hi else [f"Today is {_DAYS_EN[d]}, {now.day} {_MON_EN[now.month-1]} {now.year}."], None)
@@ -140,6 +140,47 @@ def _smalltalk(text):
         return R("I have no internet, so I cannot check the live weather.", "मेरे पास इंटरनेट नहीं है, इसलिए मैं अभी का मौसम नहीं बता सकता।")
     return None
 
+
+# ---- robot facts: things the small AI invents (maker, age, battery, building) -------------------
+_FAQ = [  # (regex on normalised text, English answer, Hindi answer). Only things the robot truly knows; for the rest it says it does not know.
+ (r"\b(who|which company|which team)\b.*\b(made|built|created|developed|designed|programmed)\b.*\byou\b|तुम्हें किसने|आपको किसने|तुझे किसने|किसने बनाया",
+  "I was built by the G1 robot team.", "मुझे जी वन रोबोट टीम ने बनाया है।"),
+ (r"\bwhat (can|do) you (do|know)\b|\bwhat are you (able|capable)\b|\bhow can you help\b|\bwhat are your (features|abilities|skills)\b|आप क्या क्या कर|आप क्या कर सकते|तुम क्या कर सकते|तुम क्या कर सकती|आप मेरी क्या मदद",
+  "I can answer questions, tell the time and date, do simple maths, tell jokes, switch the light on and off, and nod my head.",
+  "मैं सवालों के जवाब दे सकता हूँ, समय और तारीख बता सकता हूँ, आसान हिसाब कर सकता हूँ, चुटकुले सुना सकता हूँ, लाइट चालू और बंद कर सकता हूँ, और सिर हिला सकता हूँ।"),
+ (r"\b(boy or (a )?girl|male or female|are you (a )?(boy|girl|man|woman|male|female)|your gender)\b|लड़का हो या लड़की|लड़का या लड़की|तुम लड़के|आप लड़के",
+  "I am a robot, so I am neither a boy nor a girl.", "मैं एक रोबोट हूँ, इसलिए न लड़का हूँ न लड़की।"),
+ (r"\bhow old are you\b|\byour age\b|\bwhen were you (born|made|built|created)\b|आपकी उम्र|तुम्हारी उम्र|आप कितने साल|तुम कितने साल",
+  "I am a new robot, still being built and tested, so I do not have an age.", "मैं एक नया रोबोट हूँ, अभी बन और टेस्ट हो रहा हूँ, इसलिए मेरी कोई उम्र नहीं है।"),
+ (r"\bwhere (are|do) you (from|live|come from)\b|\bwhere were you (made|built)\b|आप कहाँ से|आप कहां से|तुम कहाँ से|तुम कहां से|आप कहाँ रहते|आप कहां रहते",
+  "I am a G1 robot, built by the G1 team.", "मैं जी वन रोबोट हूँ, जी वन टीम ने मुझे बनाया है।"),
+ (r"\b(battery|charge|charging|power level)\b.*\b(level|left|percent|status|remaining|how much)\b|\bhow much (battery|charge)\b|बैटरी|चार्ज",
+  "I cannot read my battery level yet.", "मैं अभी अपनी बैटरी का स्तर नहीं पढ़ सकता।"),
+ (r"\b(are you|do you) .*\b(connected|online|internet|wifi|wi fi)\b|\bdo you have (internet|wifi)\b|इंटरनेट से|इंटरनेट है|वाईफाई|वाई फाई",
+  "I can work without internet. Live things like the weather or news need internet, which I do not use in offline mode.", "मैं बिना इंटरनेट के भी काम कर सकता हूँ। मौसम या खबर जैसी लाइव चीज़ों के लिए इंटरनेट चाहिए।"),
+ (r"\b(washroom|restroom|toilet|bathroom|lift|elevator|exit|reception|cafeteria|canteen|parking|stairs|office|room)\b.*\b(where|which way|how (do i|to) get)\b|\bwhere('?s| is| are)\b.*\b(washroom|restroom|toilet|bathroom|lift|elevator|exit|reception|cafeteria|canteen|parking|stairs)\b|शौचालय|वॉशरूम|टॉयलेट|बाथरूम|लिफ्ट कहाँ|रिसेप्शन कहाँ|कैंटीन कहाँ",
+  "I do not know this building's layout yet. Please ask the staff for directions.", "मुझे अभी इस इमारत का नक्शा नहीं पता। कृपया स्टाफ से रास्ता पूछ लीजिए।"),
+ (r"\b(dance|sing|walk to me|come to me|follow me|come here|bring me|pick up|carry|fetch)\b|नाचो|डांस|गाना गाओ|गाओ|मेरे पास आओ|मेरे साथ चलो|उठाओ|लेकर आओ",
+  "I cannot do that yet. Right now I can talk, tell the time, switch the light on and off, and nod.", "मैं अभी यह नहीं कर सकता। अभी मैं बात कर सकता हूँ, समय बता सकता हूँ, लाइट चालू बंद कर सकता हूँ और सिर हिला सकता हूँ।"),
+ (r"\b(do you have|can you (feel|have)) (feelings|emotions)\b|\bare you (alive|human|real|happy|sad)\b|क्या आपको भावनाएं|क्या तुम्हारे अंदर भावनाएं|आप इंसान हैं|तुम इंसान हो",
+  "I am a robot, so I do not have feelings, but I am happy to help you.", "मैं एक रोबोट हूँ, मेरे अंदर भावनाएं नहीं हैं, लेकिन मुझे आपकी मदद करके अच्छा लगता है।"),
+ (r"\bare you a robot\b|क्या आप रोबोट|क्या तुम रोबोट",
+  "Yes, I am a robot. My name is G1.", "जी हाँ, मैं एक रोबोट हूँ। मेरा नाम जी वन है।"),
+ (r"^(can|could) you help( me)?( please)?$|^help( me)?$|क्या आप मेरी मदद कर|मेरी मदद करो|मदद चाहिए",
+  "Yes, of course. What do you need?", "जी हाँ, ज़रूर। आपको क्या चाहिए?"),
+ (r"^(good ?bye|bye|bye bye|see you|see you later|take care)( g1)?$|अलविदा|फिर मिलेंगे|बाय",
+  "Goodbye! Have a nice day.", "अलविदा! आपका दिन शुभ हो।"),
+ (r"\b(tell me about|what is|who is) (this|your|the) (company|organisation|organization|office|place)\b|इस कंपनी के बारे में|कंपनी के बारे में",
+  "I do not have information about the company yet. Please ask the staff.", "मेरे पास अभी कंपनी की जानकारी नहीं है। कृपया स्टाफ से पूछ लीजिए।"),
+ (r"\b(current|present|latest|new|now)\b.*\b(president|prime minister|chief minister|ceo|governor|champion|winner)\b|\bwho is the (president|prime minister|chief minister|ceo)\b|वर्तमान.*(राष्ट्रपति|प्रधानमंत्री|मुख्यमंत्री)|अभी.*(राष्ट्रपति|प्रधानमंत्री|मुख्यमंत्री)|(राष्ट्रपति|प्रधानमंत्री|मुख्यमंत्री) कौन",
+  "I cannot check who holds an office right now, and my knowledge may be out of date, so I would rather not guess.", "मैं अभी यह जाँच नहीं सकता कि इस पद पर कौन है, और मेरी जानकारी पुरानी हो सकती है, इसलिए मैं अंदाज़ा नहीं लगाऊँगा।"),
+]
+def _faq(text):
+    t = _norm(text); hi = _is_hi(text)
+    for rx, en, hin in _FAQ:
+        if re.search(rx, t): return ([hin] if hi else [en], None)
+    return None
+
 # ---- robot commands (whitelist from common/commands.yaml) ---------------------------------------
 def _whitelist():
     try: return set(re.findall(r"^\s{2}(\w+):", (Path(__file__).parent/"common/commands.yaml").read_text(), re.M))
@@ -166,7 +207,7 @@ def _command(text):
 def answer(text):
     """Returns (sentences, command|None), or None to let the AI answer."""
     if not text or not text.strip(): return None
-    for rule in (_language, _command, _maths, _time_date, _smalltalk):
+    for rule in (_language, _command, _maths, _time_date, _smalltalk, _faq):
         try: r = rule(text)
         except Exception: r = None
         if r: return r
