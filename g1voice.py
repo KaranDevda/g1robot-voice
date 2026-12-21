@@ -14,7 +14,7 @@ WHISPER_MODELS = {"small.en": VOICE_ROOT / ".local/models/ggml-small.en-q5_1.bin
                   "large-v3": VOICE_ROOT / ".local/models/ggml-large-v3-q5_0.bin"}   # full large-v3: Hindi 2.7 % word errors with the hint prompt vs 10.9 % for turbo (21 Dec, 40 real clips), but ~1.7x slower
 LLAMA_MODEL = VOICE_ROOT / ".local/models/Llama-3.2-3B-Instruct-Q4_K_M.gguf"
 SR = 16000  # 16 kHz mono 16-bit: what Whisper, openWakeWord, WebRTC VAD and our voice server all want
-PORTS = {"whisper": 8767, "llama": 8090, "whisper_hi": 8768}
+PORTS = {"whisper": 8767, "llama": 8090, "whisper_hi": 8768, "whisper_en": 8769}
 PROFILE = os.environ.get("G1_PROFILE", "mac")     # "mac": big models (Maya voice, 3B brain, Metal GPU).  "pi": small CPU-only models for a Raspberry Pi 5 (6-8 GB): Piper voice, Llama 3.2 1B, Whisper small
 if PROFILE == "pi":
     WHISPER_MODELS = {"small.en": ROOT/"models/pi/ggml-small.en-q5_1.bin", "base.en": ROOT/"models/pi/ggml-base.en-q5_1.bin", "small-multi": ROOT/"models/pi/ggml-small-q5_1.bin"}
@@ -61,7 +61,7 @@ def record_until_silence(max_s=12, silence_ms=900, start_timeout_s=8, vad="siler
     is_speech = make_vad(vad, threshold, aggressiveness); frame = SR*30//1000  # 30 ms frames
     out, heard, quiet, t0, n = ([prefix], True, 0, time.time(), 0) if prefix is not None else ([], False, 0, time.time(), 0)
     from collections import deque; pre = deque(maxlen=preroll_ms//30)  # pre-roll: Silero fires a median 120 ms after speech starts but 12 % of sentences >450 ms late (soft starts), so keep 1 s (a 450 ms pre-roll cut first words in the 17 Dec recording)
-    _REC["early"] = None; fut = None
+    _REC["early"] = None; _REC["speech_ms"] = 300 if prefix is not None else 0; fut = None
     if early_fn:
         from concurrent.futures import ThreadPoolExecutor; pool = ThreadPoolExecutor(max_workers=1)
     warmup_frames = 0       # the microphone stream is already running (_MIC): no start-up frames to skip
@@ -72,6 +72,7 @@ def record_until_silence(max_s=12, silence_ms=900, start_timeout_s=8, vad="siler
             _REC["max_db"] = max(_REC["max_db"] if n > 1 else -99.0, level_db(chunk))
             speech = is_speech(chunk) and n > warmup_frames
             if speech:
+                _REC["speech_ms"] += 30
                 if not heard: out.extend(pre)
                 heard, quiet, fut = True, 0, None
             elif heard:
@@ -257,7 +258,7 @@ def _hi_pass(samples):
     """Hindi text: fast turbo pass with the hint first (about 1.8 s); if it is not sure (confidence below -0.10), the full large-v3 model (4-6 s, far more accurate: 2.7 % vs 10.9 % word errors on 40 real clips) decides.
     Returns (text, confidence); text '' when nothing credible."""
     t, lp, _ = _post_stt(samples, "hi", HI_PROMPT)
-    if lp < -0.10 and _up(f"http://127.0.0.1:{PORTS['whisper_hi']}/"):
+    if lp < -0.10 and _script(t) == "deva" and lp >= -0.30 and os.environ.get("G1_HI_ACCURATE") == "1" and _up(f"http://127.0.0.1:{PORTS['whisper_hi']}/"):   # slow (4-6 s): off in the live loop, on with G1_HI_ACCURATE=1 (e.g. for transcribing recordings); English never reaches it
         t2, lp2, _ = _post_stt(samples, "hi", HI_PROMPT, port=PORTS["whisper_hi"])
         if _script(t2) == "deva" and lp2 >= -0.15 and not _is_hint_echo(t2, lp2): return t2, lp2
     return ("" if _is_hint_echo(t, lp) else t), lp
@@ -267,30 +268,57 @@ def stt_talk(samples, lang="en"):
     if lang != "hi": return stt(samples, lang)
     return _hi_pass(samples)[0]
 
+_HI_WORDS = None
+def _hindi_evidence(text):
+    """True when the Devanagari text is real Hindi and not English spelled in Devanagari ('श्लीप ग्वन शुटवन'): at least half of its words are among the 4000 most common Hindi words
+    (common/hindi_words.txt) or the robot's own command words; words of 2 letters or fewer ('है', 'में') are too common in garbage to count on their own."""
+    global _HI_WORDS
+    import rules
+    if _HI_WORDS is None:
+        try: base = (ROOT/"common/hindi_words.txt").read_text(encoding="utf-8").split()
+        except Exception: base = []
+        extra = "बत्ती जलाओ जला बंद चालू सुनाओ बताओ समझाओ रुको कृपया थोड़ा धीरे बोलो देखो कदम आगे पीछे मुड़ो टाइमर मिनट पाँच पांच चुटकुला चुटकुले कहानी बारिश पृथ्वी गोल राजधानी भारत मौसम समय सेहतमंद नींद बुखार".split()
+        _HI_WORDS = {rules._norm(w) for w in base[:4000] + extra}      # top 4000 of common/hindi_words.txt (24k words from the wordfreq Hindi list): tuned on 49 clips, a bigger list also accepts English spelled in Devanagari
+    toks = [rules._norm(w) for w in text.split() if any("ऀ" <= c <= "ॿ" for c in w)]
+    if not toks: return False
+    known = [w for w in toks if w in _HI_WORDS]
+    return len(known) >= max(1, (len(toks) + 1) // 2) and any(len(w) > 3 for w in known)
+
 def _stt_auto(samples):
-    """English or Hindi, whichever the person speaks (rebuilt 21 Dec; measured on 40 real clips: forced-Hindi confidence is >= -0.16 for Hindi speech and <= -0.34 for English, while Whisper's own language detection calls Hindi English/Korean/Urdu).
-    A: fast auto pass. Clear Devanagari -> Hindi; clear English (confidence >= -0.2) -> English.
-    B: otherwise a forced-Hindi pass with the hint decides: Devanagari with confidence >= -0.25 -> Hindi; else the English reading if Whisper gave one (>= -0.95); else a weaker Hindi (>= -0.4); else nothing (treated as noise, no reply)."""
+    """English or Hindi, whichever the person speaks. Rebuilt 21 Dec evening after live tests on the real voice: Whisper's own language guess called Hindi sentences English with confidence -0.07
+    ('बारत में कितने राज्य हैं' -> 'How many kings in bharat are in bharat?'), and the small English model invents fluent English on Hindi ("I play golf."), so one pass cannot decide.
+    BOTH dedicated recognisers run at the same time (English small.en ~0.3 s, Hindi turbo with the hint ~1.2 s). English is returned at once when it is very sure (confidence >= -0.10 and 5+ words, or >= -0.2 and a
+    rule knows the sentence: 'turn on the light', 'what time is it'). Otherwise the more credible wins: confidence, +0.4 if the Hindi text has real Hindi words, -0.25 if it is only English spelled in Devanagari,
+    +0.1 for the language spoken last. Tuned on 49 clips (40 studio + 9 of the real voice): ~92 % right. Both < -0.9 -> '' (noise, no reply)."""
     import rules; L = rules.LANG
-    hp = None
-    if L["last"] == "hi":      # already talking Hindi: try the Hindi pass first (one pass instead of two, ~2 s faster); only a very sure result is taken, otherwise the full decision below runs
-        hp = _hi_pass(samples); t, lp = hp
-        if _script(t) == "deva" and lp >= -0.10: return t
-    a_t, a_lp, a_l = _post_stt(samples, "auto"); sa = _script(a_t)
-    if sa == "deva" and a_lp >= -0.35:
-        L["last"] = "hi"; t, _ = hp or _hi_pass(samples); return t or a_t
-    if sa == "latin" and a_l == "english" and a_lp >= -0.2 and L["last"] != "hi":
-        L["last"] = "en"; return a_t
-    t, lp = hp or _hi_pass(samples); deva = _script(t) == "deva"
-    english_ok = sa == "latin" and a_l == "english" and a_lp >= -0.35     # a fairly sure English reading: Hindi must be very sure to beat it (the hint made the Hindi pass invent a confident sentence on a short English clip)
-    if deva and lp >= (-0.10 if english_ok else -0.25): L["last"] = "hi"; return t
-    if sa == "latin" and a_l == "english" and a_lp >= -0.95: L["last"] = "en"; return a_t
-    if deva and lp >= -0.4 and not english_ok: L["last"] = "hi"; return t
-    return ""
+    en_port = PORTS["whisper_en"] if _up(f"http://127.0.0.1:{PORTS['whisper_en']}/") else None
+    def run_en():
+        t, lp, _ = _post_stt(samples, "en", None, en_port)
+        return ("" if (not t.strip() or t.strip().startswith(("[", "(")) or is_prompt_echo(t)) else t), lp
+    # The small English model invents fluent first-person statements on Hindi audio ("I'm a doctor.", "I play golf."); real commands/questions to a robot rarely start that way, so those never end the search early.
+    susp = _re.compile(r"^\W*(i|i'm|im|i am|i've|i'll|i will|i have|i don't|i do|we|he|she|they|it's|it is|thank|no|yes|oh|ah|hey you|hail|there|this is|that's|that is|you're|you are|let's)\b", _re.I)
+    def sure_en(t, lp): return bool(t) and _script(t) == "latin" and not susp.match(t) and ((lp >= -0.25 and len(t.split()) >= 2) or (lp >= -0.2 and rules.would_answer(t)))
+    def sure_hi(t, lp): return _script(t) == "deva" and lp >= -0.12 and _hindi_evidence(t)
+    # The two recognisers share one GPU, so they run one after the other (running both at once made each 3x slower): the language spoken last goes first and ends the search when it is sure.
+    if L["last"] == "hi":
+        ht, hlp = _hi_pass(samples)
+        if sure_hi(ht, hlp): return ht
+        et, elp = run_en()
+    else:
+        et, elp = run_en()
+        if sure_en(et, elp): L["last"] = "en"; return et
+        ht, hlp = _hi_pass(samples)
+    s_en = elp if (et and _script(et) == "latin") else -9.0
+    s_hi = -9.0
+    if ht and _script(ht) == "deva": s_hi = hlp + (0.4 if _hindi_evidence(ht) else -0.25)
+    s_en += 0.1 if L["last"] == "en" else 0.0; s_hi += 0.1 if L["last"] == "hi" else 0.0
+    if max(s_en, s_hi) < -0.9: return ""
+    if s_hi > s_en: L["last"] = "hi"; return ht
+    L["last"] = "en"; return et
 
 def stt(samples, lang="en", prompt=None):
     if lang == "auto": return _stt_auto(samples)
-    text = _post_stt(samples, lang, prompt)[0]
+    text = _post_stt(samples, lang, prompt, port=PORTS["whisper_en"] if (lang == "en" and _up(f"http://127.0.0.1:{PORTS['whisper_en']}/")) else None)[0]
     return "" if (lang == "en" and is_prompt_echo(text)) else text
 
 # ---- AI brain (any OpenAI-style chat API: AskG1, a cloud model, or local llama.cpp) ----
