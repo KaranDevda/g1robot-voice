@@ -25,3 +25,8 @@ for q, must in [("Who is the president of India", "out of date"), ("What is your
 print("robot-fact rule checks passed")
 assert rules.would_answer("What is two plus three?") and not rules.would_answer("Tell me about the moon"); assert rules.LANG["mode"] == "auto"
 print("would_answer ok")
+for q in ["What is the difference between weather and climate?", "I'm asking what's the difference between weather and climate, the basic definition.", "What is weather?", "Why does it rain?", "मौसम और जलवायु में क्या अंतर है?", "बारिश कैसे होती है?"]:
+    assert rules.answer(q) is None, ("science question must go to the AI", q)
+for q in ["What is the weather today?", "How is the weather outside?", "Will it rain tomorrow?", "आज मौसम कैसा है?", "What's the weather like?"]:
+    r = rules.answer(q); assert r and ("internet" in r[0][0] or "इंटरनेट" in r[0][0]), q
+print("weather rule checks passed")
