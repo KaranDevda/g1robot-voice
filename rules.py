@@ -172,7 +172,7 @@ _FAQ = [  # (regex on normalised text, English answer, Hindi answer). Only thing
   "Goodbye! Have a nice day.", "अलविदा! आपका दिन शुभ हो।"),
  (r"\b(tell me about|what is|who is) (this|your|the) (company|organisation|organization|office|place)\b|इस कंपनी के बारे में|कंपनी के बारे में",
   "I do not have information about the company yet. Please ask the staff.", "मेरे पास अभी कंपनी की जानकारी नहीं है। कृपया स्टाफ से पूछ लीजिए।"),
- (r"\b(current|present|latest|new|now)\b.*\b(president|prime minister|chief minister|ceo|governor|champion|winner)\b|\bwho is the (president|prime minister|chief minister|ceo)\b|वर्तमान.*(राष्ट्रपति|प्रधानमंत्री|मुख्यमंत्री)|अभी.*(राष्ट्रपति|प्रधानमंत्री|मुख्यमंत्री)|(राष्ट्रपति|प्रधानमंत्री|मुख्यमंत्री) कौन",
+ (r"\b(current|present|latest|new|now)\b.*\b(president|prime minister|chief minister|ceo|governor|champion|winner)\b|\bwho is the (president|prime minister|chief minister|ceo)\b|(वर्तमान|मौजूदा|अभी|आज).*(राष्ट्रपति|प्रधानमंत्री|मुख्यमंत्री)|(राष्ट्रपति|प्रधानमंत्री|मुख्यमंत्री) कौन है(?![ऀ-ॿ])",
   "I cannot check who holds an office right now, and my knowledge may be out of date, so I would rather not guess.", "मैं अभी यह जाँच नहीं सकता कि इस पद पर कौन है, और मेरी जानकारी पुरानी हो सकती है, इसलिए मैं अंदाज़ा नहीं लगाऊँगा।"),
 ]
 def _faq(text):
@@ -212,6 +212,12 @@ def answer(text):
         except Exception: r = None
         if r: return r
     return None
+
+def would_answer(text):
+    """True if a rule would answer this text. No side effects (language lock and refused-command log are restored), so the demo can ask before it starts the AI."""
+    lang, rej = dict(LANG), list(REJECTED)
+    try: return answer(text) is not None
+    finally: LANG.clear(); LANG.update(lang); REJECTED[:] = rej
 
 LAST_COMMAND = {"cmd": None}   # set by g1voice.ask/ask_stream when a rule produced a command (the brain/MQTT side picks it up)
 
