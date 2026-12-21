@@ -84,6 +84,8 @@ if __name__ == "__main__":
     if not _up(f"http://127.0.0.1:{PORTS['whisper']}/"): started.append(f"whisper-server.*--port {PORTS['whisper']}")
     if not _up(f"http://127.0.0.1:{PORTS['llama']}/health"): started.append(f"llama-server.*--port {PORTS['llama']}")
     ensure_whisper(model, wlang); ensure_llama()
+    if args.lang in ("auto", "hi") and os.environ.get("G1_PROFILE") != "pi":
+        from g1voice import ensure_whisper as _ew; _ew("large-v3", "hi", port=PORTS["whisper_hi"]); started.append(f"whisper-server.*--port {PORTS['whisper_hi']}")   # accurate Hindi model next to the fast one
     was_up = _up(f"http://127.0.0.1:{MAYA_PORT}/health")
     if ensure_maya():
         if not was_up: started.append(f"maya-server.*--port {MAYA_PORT}")
@@ -103,6 +105,7 @@ if __name__ == "__main__":
         while True:
             print(f"\nSleeping [{args.lang}] (mic open for the wake word only). Say 'Hey G1'..."); wait_for_wake()
             hist, prefix, just_interrupted = [], None, False
+            if args.lang != "hi": rules_mod = __import__("rules"); rules_mod.LANG.update({"mode": "auto", "last": "en"})   # every new wake-up starts in the language you speak, not in a leftover Hindi lock
             say("yes"); print("Awake. Talk to me. Say 'stop' or 'sleep' to sleep, 'turn off' to quit.")
             while True:
                 audio = record_until_silence(max_s=IDLE_S+15, start_timeout_s=IDLE_S, prefix=prefix, silence_ms=SIL_MS, early_ms=120, early_fn=lambda a: stt_talk(a, wlang)); prefix = None

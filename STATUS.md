@@ -82,3 +82,10 @@ Analysed `78/xiaozhi-esp32` (MIT, firmware) and `espressif/esp-sr` (wake word + 
 - Bugs found and fixed: `rules.would_answer` was missing (the demo crashed on the first open question since the lead-in commit); the office-holder rule wrongly caught "भारत के पहले प्रधानमंत्री कौन थे" (history); `re` not imported in a new helper.
 - Tested Ollama `qwen2.5:7b` as the local brain (`G1_LOCAL_URL` / `G1_LOCAL_MODEL`): Hindi facts 6/12, worse than Llama 3B (10/12). Not used.
 - Still weak: Hindi speech-to-text on real speech with the laptop mic + echo cancellation (e.g. "बत्ती जलाओ" heard as "दीनी जलाओ"), auto-language mode (misdetects), Hindi answers from the 3B model. Full whisper large-v3 downloaded for a comparison that was not finished. Earbuds + laptop mic (no echo cancellation) should give cleaner audio.
+
+## 21 Dec, evening: speech-to-text rebuilt (auto language + Hindi accuracy), measured on the 40 real English/Hindi test clips
+- Full Whisper large-v3 (downloaded, 1.1 GB, kept next to the other models) with the Hindi hint: **2.7 %** Hindi word errors vs 10.9 % for turbo (turbo without hint 10.9, with hint 11.3). But 4-6 s per sentence on this MacBook Air.
+- New cascade (`g1voice._hi_pass`, `_stt_auto`): fast turbo pass with the hint (about 1.2-2 s); large-v3 only when turbo's confidence is below -0.10 (about 1 sentence in 4). Language choice by confidence: forced-Hindi confidence is >= -0.16 on Hindi speech and <= -0.34 on English; Whisper's own detection called Hindi English/Korean/Urdu. Guards against the hint making Whisper invent sentences on noise/short English (hint echo, repeated words).
+- Result (auto mode): language right **20/20 English and 20/20 Hindi**; word errors **English 3.5 % (was 6.0), Hindi 7.9 % (was 21.9)**. Typical Hindi turn 1.2 s when already speaking Hindi; unsure sentences ~5 s.
+- Every new wake-up starts in the language you speak (a leftover "speak Hindi" lock no longer carries over).
+- Not yet re-tested by voice live (clean studio-style test clips only; the laptop mic with echo cancellation is noisier). Hinglish still scored unfairly (Latin reference vs Devanagari output).
