@@ -11,9 +11,15 @@ CASES = [("What is two plus two?", "Two plus two is four."), ("5 + 6", "Five plu
 for q, want in CASES:
     got = say(q); assert got and got[0] == want, (q, got)
 assert say("Turn on the light.")[1]["cmd"] == "led_on" and say("लाइट बंद करो")[1]["cmd"] == "led_off" and say("Nod your head")[1]["cmd"] == "servo_nod"
-for q in ["Tell me about the moon", "I will go to the market", "Can you go over the plan", "Who is the president of India", "What is the capital of France", "I have two apples and three oranges", "Go to the kitchen", "Turn on the"]:
+for q in ["Tell me about the moon", "I will go to the market", "Can you go over the plan", "What is the capital of France", "I have two apples and three oranges", "Go to the kitchen", "Turn on the"]:
     assert rules.answer(q) is None, q          # these must fall through to the AI
 assert rules._time_date("What time is it?", datetime.datetime(2026, 12, 19, 13, 5))[0] == ["It is 1:05 PM right now."]
 assert rules._time_date("कितने बजे हैं", datetime.datetime(2026, 12, 19, 13, 5))[0] == ["अभी एक बजकर पांच मिनट हुए हैं।"]
 assert rules._time_date("What is the date today", datetime.datetime(2026, 12, 19))[0] == ["Today is Saturday, 19 December 2026."]
 print(f"all {len(CASES)+3+8+3} rule checks passed")
+
+# 21 Dec: robot facts and office-holder questions are answered by rules (the local AI invented a battery level, a factory in California, a stale US president)
+for q, must in [("Who is the president of India", "out of date"), ("What is your battery level?", "battery"), ("Who made you?", "G1 robot team"), ("Where is the washroom?", "ask the staff"),
+                ("What is today's date?", "2026"), ("Are you a boy or a girl?", "robot"), ("आपको किसने बनाया?", "टीम"), ("शौचालय कहाँ है?", "स्टाफ")]:
+    r = rules.answer(q); assert r and must in r[0][0], q
+print("robot-fact rule checks passed")
