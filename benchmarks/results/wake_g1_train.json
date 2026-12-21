@@ -1,0 +1,35 @@
+{
+ "synthetic_positives": 540,
+ "real_pos_train": 13,
+ "real_pos_test": 12,
+ "table": {
+  "0.30": {
+   "recall_real_pos": 1.0,
+   "false_accept_real_neg": 0.103
+  },
+  "0.50": {
+   "recall_real_pos": 1.0,
+   "false_accept_real_neg": 0.077
+  },
+  "0.70": {
+   "recall_real_pos": 1.0,
+   "false_accept_real_neg": 0.077
+  },
+  "0.90": {
+   "recall_real_pos": 1.0,
+   "false_accept_real_neg": 0.077
+  }
+ },
+ "chosen_threshold": 0.95,
+ "at_threshold": {
+  "recall_real_pos": 0.972,
+  "false_accept_real_neg": 0.077
+ },
+ "per_set_false_accept_at_threshold": {
+  "real 'Hey G1' (held out)": 0.972,
+  "real neg_lookalike": 0.2,
+  "real neg_g-word": 0.0,
+  "real neg_speech": 0.0
+ },
+ "seconds": 1259
+}
