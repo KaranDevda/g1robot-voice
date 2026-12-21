@@ -198,6 +198,9 @@ def _command(text):
     on = bool(toks & {"on", "start", "चालू", "ऑन", "आन", "अन", "जला", "जलाओ", "जलाइए", "जलादो", "खोलो", "चला", "चलाओ"}) or re.search(r"turn on|switch on", t)
     off = bool(toks & {"off", "बंद", "बन", "ऑफ", "आफ", "बुझा", "बुझाओ", "बुझादो"}) or re.search(r"turn off|switch off", t)
     if light and (on or off) and not (on and off): return R("led_on" if on else "led_off", "Okay, the light is on." if on else "Okay, the light is off.", "ठीक है, लाइट चालू कर दी।" if on else "ठीक है, लाइट बंद कर दी।")
+    short = len(t.split()) <= 3      # 21 Dec: 'बत्ती जलाओ' misheard as 'इत्ती जलाओ' got an irrelevant answer: the verb alone, in a very short sentence, is enough
+    if not light and short and re.search(r"जला ?(ओ|दो|इए|ना)", t): return R("led_on", "Okay, the light is on.", "ठीक है, लाइट चालू कर दी।")
+    if not light and short and re.search(r"बुझा ?(ओ|दो|इए|ना)", t): return R("led_off", "Okay, the light is off.", "ठीक है, लाइट बंद कर दी।")
     if re.search(r"\b(nod|nod your head)\b|सिर हिला|सर हिला", t): return R("servo_nod", "Okay, nodding.", "ठीक है, सिर हिला रहा हूँ।")
     if re.search(r"\b(status|how is the system|system check)\b|स्थिति|सिस्टम", t) and re.search(r"\b(say|tell|what|report|give)\b|बताओ|बता", t): return R("say_status", "All systems are working.", "सभी सिस्टम ठीक काम कर रहे हैं।")
     if (re.search(r"\b(move|go|walk|step|run|come|turn|rotate|spin)\b", t) and re.search(r"\b(forward|forwards|backward|backwards|back|left|right|ahead|steps?|around|straight)\b", t)) \

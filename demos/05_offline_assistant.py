@@ -131,11 +131,12 @@ if __name__ == "__main__":
                 if args.lang in ("en", "en-fast", "auto") and re.search(r"\b(the|a|an|to|and|of|on|in|my|your|turn|then|please)\W*$", text.strip().lower()) and _REC.get("frag", 0) < 2:   # stopped mid-sentence ("Turn on the ..."): keep listening and join the next part
                     _REC["frag"] = _REC.get("frag", 0) + 1; prefix = audio; print("   (sentence not finished, listening on...)"); continue
                 _REC["frag"] = 0
+                if _is_phantom(text, level_db(audio), _REC.get("speech_ms", 0)): print(f"   (ignored: '{text}' looks like noise, not speech)"); continue      # checked first: a noise 'sentence' must not use up the interruption flag (21 Dec: 'So...' then 'Wait.' was answered as a question)
                 if just_interrupted and interrupt_only(text):
                     just_interrupted = False; print("   (you cut in: stopped talking, listening)"); continue          # 'Stop'/'Wait' after an interruption is just the interruption, not a new question and not 'go to sleep'
                 just_interrupted = False
+                if interrupt_only(text) and "stop" not in words(text): print(f"   (ignored: '{text}', nothing was being said)"); continue      # 'Wait.' / 'रुको' while the robot is silent: nothing to answer
                 what = intent(text)
-                if _is_phantom(text, level_db(audio), _REC.get("speech_ms", 0)): print(f"   (ignored: '{text}' looks like noise, not speech)"); continue
                 if what == "noise": continue                       # nothing real was said: keep listening, no reply
                 if what == "off": say("off"); print("Switched off. Microphone closed."); raise SystemExit
                 if what == "sleep": say("sleep"); break

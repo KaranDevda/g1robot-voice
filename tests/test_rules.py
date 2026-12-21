@@ -30,3 +30,6 @@ for q in ["What is the difference between weather and climate?", "I'm asking wha
 for q in ["What is the weather today?", "How is the weather outside?", "Will it rain tomorrow?", "आज मौसम कैसा है?", "What's the weather like?"]:
     r = rules.answer(q); assert r and ("internet" in r[0][0] or "इंटरनेट" in r[0][0]), q
 print("weather rule checks passed")
+for q, cmd in [("इत्ती जलाओ।", "led_on"), ("जला दो", "led_on"), ("बुझाओ", "led_off")]:
+    r = rules.answer(q); assert r and r[1] and r[1]["cmd"] == cmd, q
+print("short light-command checks passed")
