@@ -1,5 +1,5 @@
 # G1 Voice – Status board (Karan)
-_Updated 19 Dec. Target hardware (confirmed by Karan 19 Dec): Raspberry Pi 4 (8 GB), ESP32-S3, camera (vision), Raspberry Pi Pico 2 W, Arduino. No Jetson, no Pi 5._
+_Updated 22 Dec (see sections below up to 21 Dec). Target hardware (confirmed by Karan 19 Dec): Raspberry Pi 4 (8 GB), ESP32-S3, camera (vision), Raspberry Pi Pico 2 W, Arduino. No Jetson, no Pi 5._
 | ID | Task | Status |
 |---|---|---|
 | P0 | Repo, env, contracts, Mac baseline | Done on Mac (Pi/ESP32 steps wait for hardware) |

@@ -56,3 +56,20 @@ for i, (name, sub, en, hi) in enumerate(DATA_ACC):
     svg.append(text(cx, 324, name, 14, INK, 600, "middle") + text(cx, 342, sub, 11.5, MUTED, anchor="middle"))
 svg.append(text(28, 376, "English is fine on small models; Hindi needs the large one (or a cloud service). Not measured on a Raspberry Pi yet: base or small should fit, large-v3-turbo likely not.", 11.5, MUTED)); svg.append("</svg>")
 (OUT/"accuracy.svg").write_text("".join(svg)); print("wrote", [p.name for p in OUT.glob("*.svg")])
+
+# ---------- chart 3: speech-to-text rebuilt 21 Dec (auto language mode, 40 real test clips) ----------
+DATA_FIX = [("English", 6.0, 3.5), ("Hindi", 21.9, 7.9)]   # word errors %, before -> after (STATUS.md, 21 Dec evening)
+W, H = 760, 360; PX0, PX1, PY0, PY1 = 70, 730, 110, 270; MAXV = 25; sy = lambda v: PY1 - (PY1-PY0)*v/MAXV
+svg = [head(W, H, "Word errors before and after the 21 Dec speech-to-text rebuild", "English 6.0 to 3.5 percent, Hindi 21.9 to 7.9 percent."),
+       text(28, 38, "Did the speech-to-text rebuild help?", 20, INK, 700), text(28, 60, "Auto language mode, word errors on 40 real test clips, 20 per language (lower is better).", 13, MUTED),
+       legend([(WAIT, "Before (19 Dec)"), (BLUE, "After (21 Dec)")], 28, 90)]
+for v in (0, 5, 10, 15, 20, 25): svg.append(f'<line x1="{PX0}" y1="{sy(v)}" x2="{PX1}" y2="{sy(v)}" stroke="{GRID}" stroke-width="1"/>' + text(PX0-10, sy(v)+4, f"{v}%", 11.5, MUTED, anchor="end"))
+gw = (PX1-PX0)/len(DATA_FIX)
+for i, (name, before, after) in enumerate(DATA_FIX):
+    cx = PX0 + gw*(i+0.5)
+    for j, (val, col) in enumerate(((before, WAIT), (after, BLUE))):
+        bx = cx - 50 + j*52; h = max(PY1-sy(val), 2)
+        svg.append(f'<path d="M{bx},{PY1} V{PY1-h+4} Q{bx},{PY1-h} {bx+4},{PY1-h} H{bx+44} Q{bx+48},{PY1-h} {bx+48},{PY1-h+4} V{PY1} Z" fill="{col}"/>' + text(bx+24, PY1-h-7, f"{val:g}%", 13, INK, 700, "middle"))
+    svg.append(text(cx, 294, name, 14, INK, 600, "middle"))
+svg.append(text(28, 330, "Language picked right on 20/20 English and 20/20 Hindi clean clips; on 18 real live clips 14/18. Small test set, laptop mic is noisier.", 11.5, MUTED)); svg.append("</svg>")
+(OUT/"stt_rebuild.svg").write_text("".join(svg)); print("wrote", [p.name for p in OUT.glob("*.svg")])
