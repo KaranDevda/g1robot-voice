@@ -36,7 +36,7 @@ Say **"Hey G1"** once, then keep talking. It sleeps on "stop", "sleep" or 10 sec
 | 🇮🇳 **Hindi** | automated **2.9 s**; live median about **1.2 s** (0.8-1.6 s). Auto mode with the Hindi hint and large-v3 fallback: **7.9 %** word errors (was 21.9 %). Too heavy for a Pi 4 offline |
 | 🌐 **Auto language** | two dedicated recognisers decided by confidence: **20/20 English, 20/20 Hindi** on clean clips; **14/18** on real live clips |
 | 🧠 **Memory** | 3.3 GB for the whole offline chain |
-| ✋ **Talk-over (barge-in)** | earbuds: **7/7** caught (218-246 ms). Laptop speakers with macOS echo cancellation (`./run_g1.sh`): **16 interruptions, robot quiet 108-223 ms** after your voice (not yet a clean "N of N, 0 false" count) |
+| ✋ **Talk-over (barge-in)** | earbuds: **7/7** caught (218-246 ms). Laptop speakers with macOS echo cancellation (`./run_g1.sh`), clean test 22 Dec: **5/5 caught, median 125 ms, but 2 of 3 silent trials stopped by themselves** |
 | 🧍 **Only my voice** | speaker check on a 5.7 MB ONNX model, 12 ms, no PyTorch. TV test: **0 false wakes** in 6.3 min. Fails on the echo-cancelled laptop mic (scores 0.50-0.61), so `run_g1.sh` uses `--anyone` |
 | 📋 **Rules layer** | exact answers for maths, time/date, robot facts, 46 typical questions (English + Hindi); light on/off; movement refused unless whitelisted |
 | 📴 **Offline** | live test with Wi-Fi off answered normally; no process opened a connection outside the Mac |
@@ -49,6 +49,13 @@ Say **"Hey G1"** once, then keep talking. It sleeps on "stop", "sleep" or 10 sec
 - **Cloud brain** (`--brain cloud`) built, **never run against the real API** (no key).
 - **Trained "Hey G1" model** exists but is only a secondary gate (look-alikes still pass 20 %); the phrase check plus speaker check do the work.
 - **One command:** `./run_g1.sh`. Every turn is logged to `out/live/conversation_<date>.jsonl`.
+## Update 22 Dec: live test with the real voice
+- **Barge-in on the laptop speakers:** **5 of 5** planned interruptions caught, robot quiet in **median 125 ms** (116-220 ms). **2 of 3 silent trials stopped by themselves**, so it is not clean yet.
+- **Real-voice speech-to-text on the echo-cancelled laptop mic is weaker than the studio-clip numbers:** auto language picked the right language 9/10 + 9/10, but word errors were **35 % English / 48 % Hindi**. Hindi commands by voice: **4/10** answered right (the rules work, the hearing is the problem).
+- **Only-my-voice check let a colleague in** (2 of 5 wake phrases, 2 of 3 sentences): not a safe gate on the echo-cancelled mic until the voiceprint is re-enrolled through it.
+- **Wake word:** look-alikes "Hey Jeevan / Gigi / Jim" still wake it (3/5); retrained model with more real clips did not improve (recall 0.97, look-alike false accepts about 7 %).
+- Runner: `scripts/agenda_22dec.py` (full per-sentence tables stay local in `benchmarks/results/agenda_22dec.md`; they include a colleague's name).
+
 - **Plan:** day-by-day plan to Sat 26 Dec in [docs/G1_voice_plan_26dec.pdf](docs/G1_voice_plan_26dec.pdf).
 
 ## Update 18 Dec (older, some points superseded by 21 Dec)
