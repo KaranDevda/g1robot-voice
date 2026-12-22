@@ -33,3 +33,19 @@ print("weather rule checks passed")
 for q, cmd in [("इत्ती जलाओ।", "led_on"), ("जला दो", "led_on"), ("बुझाओ", "led_off")]:
     r = rules.answer(q); assert r and r[1] and r[1]["cmd"] == cmd, q
 print("short light-command checks passed")
+
+# 22 Dec: the polite plural 'कौन हैं' (the usual way to ask) was missed and went to the AI, which guesses an outdated name; history ('पहले ... कौन थे') must still go to the AI
+for q in ["भारत के प्रधानमंत्री कौन हैं", "भारत के राष्ट्रपति कौन हैं", "भारत का प्रधानमंत्री कौन है"]:
+    r = rules.answer(q); assert r and "जाँच नहीं सकता" in r[0][0], q
+assert rules.answer("भारत के पहले प्रधानमंत्री कौन थे") is None
+print("office-holder (Hindi polite form) checks passed")
+
+# 22 Dec: mishearings from the agenda dry run (scripts/agenda_22dec.py --dry)
+assert say("साथ गुणा आठ कितना होता है?")[0] == "सात गुणा आठ बराबर छप्पन होता है।"
+assert say("आठ जमा साथ कितना होता है")[0] == "आठ जोड़ सात बराबर पंद्रह होता है।"
+assert rules.answer("मैं तुम्हारे साथ हूँ") is None                     # 'साथ' = 'with' in a normal sentence stays a word
+assert say("सेघ हिलाओ।")[1]["cmd"] == "servo_nod"
+assert rules.answer("हाथ हिलाओ") is None                                 # wave the hand: not an approved command, not a nod
+r = rules.answer("भारत की प्रधान मंतरी कौन है?"); assert r and "जाँच नहीं सकता" in r[0][0]
+print("mishearing checks passed")
+

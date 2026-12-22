@@ -103,3 +103,17 @@ Analysed `78/xiaozhi-esp32` (MIT, firmware) and `espressif/esp-sr` (wake word + 
 - **Not counted:** the log does not say which of the 16 were intended ("Stop", "Wait", a new question) and which were the robot's own echo, so this is **not** a clean "N of N caught, 0 false" figure. A dedicated test (5+ planned interruptions plus 3 silent long answers, written count) is still open.
 - **Only-my-voice check on this path fails:** with echo cancellation the enrolled voice scores **0.50-0.61** against thresholds 0.62 (wake) / 0.55 (talking), so Karan was rejected ("NOT your voice, 0.59") and the tests were run with `--anyone`. Needs either a lower threshold for this mode or re-enrolling through the same echo-cancelled microphone path.
 - **Other live findings the same day:** wrong-language replies and answers to noise (fixed, see the entries above); `rules.would_answer` crash; weather rule too greedy (fixed).
+
+## 22 Dec: agenda runner built, rules fixes; live results pending
+- **`scripts/agenda_22dec.py`**: one guided pop-up session for today's live tests, on the same audio path as `./run_g1.sh`. It covers 8 barge-in trials (5 planned interruptions you confirm, 3 silent), 10 English + 10 Hindi new sentences in auto mode, 10 Hindi rule commands by voice, a colleague test of the only-my-voice check, and 15 + 5 new wake clips with an optional retrain (the old model is kept if the new one is worse). Results go to `benchmarks/results/agenda_22dec.md/.json`. The colleague's recordings go to `out/other_voices/` and are never committed.
+- **Dry run** (`--dry`: the Maya voice instead of a person, so not a real result):
+  - Rules: 7/10 → **9/10** after the fixes below.
+  - Auto language: **3 of 20 in the wrong language**. Hindi "थोड़ा धीरे बोलो" was heard as English "Turn on the light.", Hindi "आसमान नीला क्यों दिखता है" as "Ask your doctor.", and English "How far is the moon" (said after a Hindi sentence) came out as Hindi words copied from the hint. The English early exit and the Hindi hint are the weak spots; the live test will show whether this happens with a real voice.
+  - Colleague stand-in (Maya voice): voice match 0.44-0.52, rejected 8/8.
+- **Rules fixed:**
+  - The polite "प्रधानमंत्री / राष्ट्रपति कौन **हैं**" went to the AI, which guesses an outdated name. Whisper's spelling "प्रधान मंतरी" is now matched too.
+  - "साथ" next to a maths word is read as 7 ("साथ गुणा आठ" → 56).
+  - Short "स… हिलाओ" ("सेघ हिलाओ") counts as a nod; "हाथ हिलाओ" (wave) does not.
+  - `tests/test_rules.py`: all checks pass.
+- **Team messages:** `docs/team_asks_22dec.md` (brain stub and broker, API key, vision events, hardware dates).
+- **Still to do today (needs Karan / a colleague):** run `.venv/bin/python scripts/agenda_22dec.py`, send the team messages.

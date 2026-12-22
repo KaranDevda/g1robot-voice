@@ -129,6 +129,7 @@ Needs whisper.cpp (`whisper-server`) with a model and `llama-server` (brew insta
 | v06_loop.py, v07_offline.py | V06 / V07 full loop timing, CPU, memory, network check |
 | v08_vad.py | V08 voice detection in noise and talk-over simulation |
 | v01_v02_audio_check.py | V01 / V02 mic noise floor and speaker loopback |
+| ../scripts/agenda_22dec.py | 22 Dec live session with pop-ups: barge-in count, auto language, Hindi rules by voice, colleague voice check, new wake clips (`--dry` to check without a mic) |
 
 Record your own test set with pop-ups: `python scripts/record_testset.py --gui --redo`. Redraw the charts above: `python scripts/make_charts.py`.
 
