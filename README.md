@@ -3,7 +3,7 @@
 **A robot that listens, understands and talks back, in English and Hindi, with no internet.**
 Voice part of the G1 robot R&D (Karan Devda). Built and measured on a Mac (Apple silicon, Python 3.12); the target hardware is a Raspberry Pi 4 (8 GB) with an ESP32-S3, camera, Pico 2 W and Arduino (no Jetson), so there is a small-model Pi profile too (not yet tried on a real Pi; a Pi 4 is about 2x slower than a Pi 5, so offline expect 4-6 s per reply).
 
-G1 is a three-person R&D project run by [docs/G1_SOP.md](docs/G1_SOP.md): Tarun owns the AI brain, Naveen the vision, Karan the voice (this repo). **Every number below comes from a MacBook. Nothing has run on the Pi, the ESP32-S3 or the robot yet.**
+G1 is a three-person R&D project run by [docs/G1_SOP.md](docs/G1_SOP.md): Tarun owns the AI brain, Naveen the vision, Karan the voice (this repo). **Every measured number below comes from a MacBook (Pi figures are estimates). Nothing has run on the Pi, the ESP32-S3 or the robot yet.**
 
 ![offline](https://img.shields.io/badge/works-offline-2ea44f) ![languages](https://img.shields.io/badge/languages-English%20%7C%20Hindi-257de0) ![python](https://img.shields.io/badge/python-3.12-3776ab) ![mac](https://img.shields.io/badge/Mac-verified-2ea44f) ![pi](https://img.shields.io/badge/Raspberry%20Pi-waiting%20for%20hardware-f2a600)
 
