@@ -14,3 +14,7 @@ models/pi/
 models/voiceprint*
 !models/speaker_encoder.onnx
 native/vpcap
+
+# other people's voices (agenda 22 Dec colleague test) and dry-run output: never committed
+out/other_voices/
+benchmarks/results/*_dry.*

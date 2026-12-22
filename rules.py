@@ -69,6 +69,8 @@ def _maths(text):
     hi = _is_hi(text); t = text.lower()
     t = re.sub(r"(?<=\d)\s*([+\-x×*/÷])\s*(?=\d)", lambda m: " " + {"+": "plus", "-": "minus", "x": "times", "×": "times", "*": "times", "/": "divided", "÷": "divided"}[m.group(1)] + " ", t)   # "2+2" -> "2 plus 2"
     t = _norm(t)
+    _op = "गुणा|गुना|जमा|जोड़|जोड|प्लस|घटा|माइनस|भाग"      # 22 Dec: 'सात' (7) is often heard as 'साथ' ('with'); next to a maths word it can only mean seven
+    t = re.sub(rf"(^|\s)साथ(\s+)({_op})", r"\1सात\2\3", t); t = re.sub(rf"({_op})(\s+)साथ(?=\s|$)", r"\1\2सात", t)
     toks = t.split(); nums = _tokens_numbers(toks)
     if len(nums) < 2: return None
     op = None; op_i = None
@@ -174,7 +176,7 @@ _FAQ = [  # (regex on normalised text, English answer, Hindi answer). Only thing
   "Goodbye! Have a nice day.", "अलविदा! आपका दिन शुभ हो।"),
  (r"\b(tell me about|what is|who is) (this|your|the) (company|organisation|organization|office|place)\b|इस कंपनी के बारे में|कंपनी के बारे में",
   "I do not have information about the company yet. Please ask the staff.", "मेरे पास अभी कंपनी की जानकारी नहीं है। कृपया स्टाफ से पूछ लीजिए।"),
- (r"\b(current|present|latest|new|now)\b.*\b(president|prime minister|chief minister|ceo|governor|champion|winner)\b|\bwho is the (president|prime minister|chief minister|ceo)\b|(वर्तमान|मौजूदा|अभी|आज).*(राष्ट्रपति|प्रधानमंत्री|मुख्यमंत्री)|(राष्ट्रपति|प्रधानमंत्री|मुख्यमंत्री) कौन है(?![ऀ-ॿ])",
+ (r"\b(current|present|latest|new|now)\b.*\b(president|prime minister|chief minister|ceo|governor|champion|winner)\b|\bwho is the (president|prime minister|chief minister|ceo)\b|(वर्तमान|मौजूदा|अभी|आज).*(राष्ट्रपति|प्रधानमंत्री|मुख्यमंत्री)|(राष्ट्रपति|प्रधान\s?मंत्?री|मुख्य\s?मंत्?री) कौन (है|हैं)(?![ऀ-ॿ])",
   "I cannot check who holds an office right now, and my knowledge may be out of date, so I would rather not guess.", "मैं अभी यह जाँच नहीं सकता कि इस पद पर कौन है, और मेरी जानकारी पुरानी हो सकती है, इसलिए मैं अंदाज़ा नहीं लगाऊँगा।"),
 ]
 def _faq(text):
@@ -201,7 +203,8 @@ def _command(text):
     short = len(t.split()) <= 3      # 21 Dec: 'बत्ती जलाओ' misheard as 'इत्ती जलाओ' got an irrelevant answer: the verb alone, in a very short sentence, is enough
     if not light and short and re.search(r"जला ?(ओ|दो|इए|ना)", t): return R("led_on", "Okay, the light is on.", "ठीक है, लाइट चालू कर दी।")
     if not light and short and re.search(r"बुझा ?(ओ|दो|इए|ना)", t): return R("led_off", "Okay, the light is off.", "ठीक है, लाइट बंद कर दी।")
-    if re.search(r"\b(nod|nod your head)\b|सिर हिला|सर हिला", t): return R("servo_nod", "Okay, nodding.", "ठीक है, सिर हिला रहा हूँ।")
+    if re.search(r"\b(nod|nod your head)\b|सिर हिला|सर हिला", t) or (short and re.search(r"(^|\s)[सश]\S{0,3} हिला ?(ओ|दो|इए|ना)", t)):   # 22 Dec: 'सिर हिलाओ' heard as 'सेघ हिलाओ'; 'हाथ हिलाओ' (wave) does not match
+        return R("servo_nod", "Okay, nodding.", "ठीक है, सिर हिला रहा हूँ।")
     if re.search(r"\b(status|how is the system|system check)\b|स्थिति|सिस्टम", t) and re.search(r"\b(say|tell|what|report|give)\b|बताओ|बता", t): return R("say_status", "All systems are working.", "सभी सिस्टम ठीक काम कर रहे हैं।")
     if (re.search(r"\b(move|go|walk|step|run|come|turn|rotate|spin)\b", t) and re.search(r"\b(forward|forwards|backward|backwards|back|left|right|ahead|steps?|around|straight)\b", t)) \
        or (re.search(r"बढो|जाओ|चलो|आओ|मुडो|मुड|घूमो|हटो|हट जाओ", t) and re.search(r"आगे|पीछे|कदम|बाएं|दाएं|सीधे|दाईं|बाईं", t)):
