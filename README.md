@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/media/banner.webp" width="100%" alt="G1 Robot Voice banner: it listens and talks back, offline">
+</p>
+
 # G1 Robot Voice 🎙️🤖
 
 **A robot that listens, understands and talks back, in English and Hindi, with no internet.**
