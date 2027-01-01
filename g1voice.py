@@ -326,7 +326,9 @@ def stt(samples, lang="en", prompt=None):
 SYSTEM = ("You are G1, a warm, friendly helper robot having a real conversation with a person, like a thoughtful friend. You hear them through a microphone and answer through a speaker. "
           "Start with a short first sentence of a few words (a natural reaction or the direct answer), then continue. Talk naturally, the way a person talks: react to what they said, answer fully and properly in a few natural sentences (three to six for normal questions, more if they ask for a story or an explanation), "
           "remember what was said earlier in this conversation and refer back to it, and when it fits, add a short natural follow-up or a helpful thought. Do not give one-word or robotic answers, and do not ask the person to repeat unless you truly could not understand. "
-          "Never say you are an AI model or talk about your limits unless asked. Be accurate: if you are not sure, say so honestly instead of making things up. "
+          "Never say you are an AI model or talk about your limits unless it matters for what was asked. Be accurate: if you are not sure of a name, number or date, say so honestly instead of making things up. "
+          "What you really have: a microphone, a speaker, a light and a head that nods. You have no camera, no legs, no hands, no timer, no music and no internet. So you cannot see, move, play music, set timers, send messages or look things up, and you never say that you did, are doing or will do any of these: if asked, say simply that you cannot do it yet. "
+          "You have no information about any company's services, prices or clients, or about your own price: say that you do not know. "
           "No lists, no markdown, no emoji, because everything is spoken aloud. If the person speaks English, reply in English. If the person speaks Hindi or Hinglish, reply in natural, simple spoken Hindi written in Devanagari script (even if they wrote in Roman letters), never in Roman letters.")
 
 def lang_hint(text):
@@ -346,6 +348,21 @@ HI_RULE = " हिंदी के जवाब में: सिर्फ़ �
 def hindi_context(text):
     """For Hindi questions the small local model gets a stricter Hindi rule and two short worked examples (it mixed in Urdu/English and invented facts without them)."""
     return (HI_SHOTS, HI_RULE) if lang_hint(text).startswith(" Reply now in simple spoken Hindi") else ([], "")
+
+FACT_Q = r"किसने|किसका|किसकी|किसके|कौन|कब|कहाँ|कहां|कितन|क्यों|किस |क्या (है|हैं|होता|होती|होते|था|थी)"
+def hindi_fact(history, text, url, headers, model):
+    """Local 3B model only. It knows facts in English but garbles them in Hindi ("seven bones in the body", "Canada is the largest country"), so for a Hindi fact question it first answers in English,
+    and that answer goes into the Hindi prompt. Costs about half a second. Returns the line to add to the question, or "" (not a fact question, or the call failed)."""
+    import re
+    if not hindi_context(text)[0] or not re.search(FACT_Q, text) or len(text.split()) > 16 or re.search(r"कहानी|कविता|मैं|मुझे|मेर[ाीे]|तुम|आप|(^|\s)हम(?=\s)", text): return ""
+    try:
+        r = requests.post(url, headers=headers, timeout=15, json={"model": model, "temperature": 0, "max_tokens": 60, "messages": [
+            {"role": "system", "content": "You answer Hindi questions with the correct fact. Reply in English only, in one short complete sentence that repeats what was asked. If you are not sure, reply only: unknown"}] + history[-4:] + [{"role": "user", "content": text + " (Answer in one short English sentence.)"}]})
+        r.raise_for_status(); fact = r.json()["choices"][0]["message"]["content"].strip().split("\n")[0]
+    except Exception: return ""
+    if not fact: return ""
+    if re.match(r"\W*unknown", fact, re.I): return " [You do not know this. Say only: मुझे इसका पक्का जवाब नहीं पता।]"
+    return f" [Correct fact: {fact} Say exactly this fact in simple Hindi, in one or two short sentences, with every name and word in Devanagari script. Add no other facts.]"
 
 def trim_to_sentence(text):
     """Cuts text that was stopped by the token limit back to its last complete sentence (. ! ? or the Hindi danda). Unchanged if it has no full sentence."""
@@ -373,11 +390,15 @@ def ask(history, text, mode="local"):
     else:
         url, headers, model = os.environ.get("G1_LOCAL_URL") or f"http://127.0.0.1:{PORTS['llama']}/v1/chat/completions", {}, os.environ.get("G1_LOCAL_MODEL", "local")   # G1_LOCAL_URL/G1_LOCAL_MODEL: use a bigger local model (e.g. Ollama qwen2.5:7b) instead of the 3B llama-server
     shots, hrule = hindi_context(text)
-    msgs = [{"role": "system", "content": SYSTEM + lang_hint(text) + hrule}] + shots + history[-10:] + [{"role": "user", "content": text + " (" + lang_hint(text).strip() + ")"}]   # the reminder sits in the user turn too: the 3B model follows it better than the system prompt, and no longer answers English in Hindi after a Hindi turn
+    fact = hindi_fact(history, text, url, headers, model) if mode != "askg1" else ""
+    msgs = [{"role": "system", "content": SYSTEM + lang_hint(text) + hrule}] + shots + history[-10:] + [{"role": "user", "content": text + fact + " (" + lang_hint(text).strip() + ")"}]   # the reminder sits in the user turn too: the 3B model follows it better than the system prompt, and no longer answers English in Hindi after a Hindi turn
     
     r = requests.post(url, headers=headers, json={"model": model, "messages": msgs, "max_tokens": 120, "temperature": 0.5}, timeout=60)
     r.raise_for_status(); ch = r.json()["choices"][0]; reply = ch["message"]["content"].strip()
     if ch.get("finish_reason") == "length": reply = trim_to_sentence(reply)   # hit the 120-token limit: do not speak a sentence cut in half
+    import rules
+    for part in _re.split(r"(?<=[.!?।])\s+", reply):
+        if fix := rules.honest(part, text): print("   [the AI claimed something the robot cannot do: replaced]"); reply = fix; break
     history += [{"role": "user", "content": text}, {"role": "assistant", "content": reply}]
     return reply
 
@@ -385,7 +406,8 @@ CLOUD_SYSTEM = ("You are G1, a friendly, knowledgeable helper robot. A person ta
                 "plain spoken sentences, no lists, no markdown, no emoji, no asterisks. Be accurate. Answer exactly what was asked, with the right facts; if you are not sure or do not know, say so briefly instead of guessing. "
                 "Start with a short first sentence of a few words (a natural reaction or the direct answer), then continue. Talk like a thoughtful friend in a real conversation: react to what was said, answer fully in about three to six natural sentences (more for a story or an explanation), remember the earlier conversation, and add a natural follow-up or helpful thought when it fits. Never answer with a single curt line unless the question is a simple fact. "
                 "Speech-to-text can contain small mistakes; work out what the person most likely meant. Reply in the language the person spoke: English for English, natural spoken Hindi in Devanagari script for Hindi or Hinglish. "
-                "You are a robot in the room and cannot move or act unless a command is approved elsewhere, so do not pretend to do physical things.")
+                "You are a robot in the room and cannot move or act unless a command is approved elsewhere, so do not pretend to do physical things. You have no camera, timer, music player or internet, so never say that you see something, set a timer, play music or looked something up. "
+                "You do not know any company's prices or clients, or your own price: say so.")
 def _cloud_open(history, text):
     """Opens a streaming request to the cloud brain (Anthropic Messages API, key in ANTHROPIC_API_KEY, model in G1_CLOUD_MODEL, default claude-haiku-5-5: fast and accurate).
     Returns the open response, or None (no key, no internet, error) so the caller falls back to the local model. NOTE: in this mode the question text leaves the machine."""
@@ -405,7 +427,7 @@ def ask_stream(history, text, mode="local", should_stop=lambda: False, min_words
     """Same as ask() but yields the answer one complete sentence at a time while the model is still writing, so the first sentence can be spoken after about 0.3 s
     instead of after the whole answer. Very short pieces are joined to the next sentence (min_words) so the voice is not choppy. A sentence cut off by the token limit is dropped.
     The history gets only what was yielded. Stop early with should_stop() or by closing the generator (closes the connection to the model)."""
-    import json as _json, re
+    import json as _json, re, rules
     ruled = _rule(history, text)
     if ruled:
         yield from ruled; return
@@ -414,10 +436,10 @@ def ask_stream(history, text, mode="local", should_stop=lambda: False, min_words
         url, headers = f"{base}/v1/chat/completions", {"authorization": f"Bearer {key}"}
     else:
         url, headers, model = os.environ.get("G1_LOCAL_URL") or f"http://127.0.0.1:{PORTS['llama']}/v1/chat/completions", {}, os.environ.get("G1_LOCAL_MODEL", "local")   # G1_LOCAL_URL/G1_LOCAL_MODEL: use a bigger local model (e.g. Ollama qwen2.5:7b) instead of the 3B llama-server
-    shots, hrule = hindi_context(text)
-    msgs = [{"role": "system", "content": SYSTEM + lang_hint(text) + hrule}] + shots + history[-10:] + [{"role": "user", "content": text + " (" + lang_hint(text).strip() + ")"}]   # the reminder sits in the user turn too: the 3B model follows it better than the system prompt, and no longer answers English in Hindi after a Hindi turn
-    
     r = _cloud_open(history, text) if mode == "cloud" else None; cloud = r is not None
+    shots, hrule = hindi_context(text)
+    fact = hindi_fact(history, text, url, headers, model) if (not cloud and mode != "askg1") else ""
+    msgs = [{"role": "system", "content": SYSTEM + lang_hint(text) + hrule}] + shots + history[-10:] + [{"role": "user", "content": text + fact + " (" + lang_hint(text).strip() + ")"}]   # the reminder sits in the user turn too: the 3B model follows it better than the system prompt, and no longer answers English in Hindi after a Hindi turn
     if r is None:
         r = requests.post(url, headers=headers, json={"model": model, "messages": msgs, "max_tokens": 320, "temperature": 0.3 if shots else 0.6, "stream": True}, timeout=60, stream=True)
         r.raise_for_status()
@@ -452,10 +474,12 @@ def ask_stream(history, text, mode="local", should_stop=lambda: False, min_words
                 ch = _json.loads(line[5:])["choices"][0]; buf += ch.get("delta", {}).get("content") or ""
                 finish = ch.get("finish_reason") or finish
             while (sent := pop()) is not None:
+                if fix := rules.honest(sent, text):            # the AI claimed an action or sight the robot does not have: say the truth instead, and end the answer there
+                    print("   [the AI claimed something the robot cannot do: replaced]"); said.append(fix); yield fix; return
                 said.append(sent); yield sent
                 if should_stop(): return
         tail = buf.strip()
-        if tail and finish == "stop" and not should_stop(): said.append(tail); yield tail      # only when the model finished by itself: a piece cut off by the token limit or a closed connection is never spoken
+        if tail and finish == "stop" and not should_stop(): tail = rules.honest(tail, text) or tail; said.append(tail); yield tail      # only when the model finished by itself: a piece cut off by the token limit or a closed connection is never spoken
     finally:
         r.close()
         if said: history += [{"role": "user", "content": text}, {"role": "assistant", "content": " ".join(said)}]

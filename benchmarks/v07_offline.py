@@ -16,7 +16,8 @@ def start(cmd, url, e=None):
     for _ in range(600):
         try:
             if requests.get(url, timeout=1).status_code == 200: procs.append(p); return p
-        except Exception: time.sleep(0.5)
+        except Exception: pass
+        time.sleep(0.5)      # also after a 'still loading' reply (503), or all the tries are used up in 2 s
     p.terminate(); raise RuntimeError("server did not start: " + url)
 
 class Sampler(threading.Thread):

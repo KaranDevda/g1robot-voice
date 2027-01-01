@@ -98,8 +98,8 @@ _MON_EN = "January February March April May June July August September October N
 _MON_HI = "जनवरी फरवरी मार्च अप्रैल मई जून जुलाई अगस्त सितंबर अक्टूबर नवंबर दिसंबर".split()
 def _time_date(text, now=None):
     t = _norm(text); hi = _is_hi(text); now = now or _dt.datetime.now()
-    ask_time = re.search(r"\bwhat('?s| is) the time\b|\bwhat time\b|\bcurrent time\b|\btell me the time\b|\bwhat time is it\b|कितने बजे|समय क्या|टाइम क्या|क्या समय|क्या टाइम|समय बताओ|टाइम बताओ", t)
-    ask_date = re.search(r"\bwhat('?s| is)( the)? (today'?s? )?(date|day)\b|\bwhich day\b|\bwhat day\b|\btoday'? ?s date\b|\b(the |today'? ?s )?date today\b|\bwhat is the date\b|आज कौन सा दिन|आज क्या दिन|आज की तारीख|आज कौनसा दिन|आज कौन सी तारीख|आज क्या तारीख|तारीख क्या", t)
+    ask_time = re.search(r"\bwhat([' ]?s| is) the time\b|\bwhat time\b|\bcurrent time\b|\btell me the time\b|\bwhat time is it\b|कितने बजे|समय क्या|टाइम क्या|क्या समय|क्या टाइम|समय बताओ|टाइम बताओ", t)
+    ask_date = re.search(r"\bwhat([' ]?s| is)( the)? (today'? ?s? )?(date|day)\b|\bwhich day\b|\bwhat day\b|\btoday'? ?s date\b|\b(the |today'? ?s )?date today\b|\bwhat is the date\b|आज कौन सा दिन|आज क्या दिन|आज की तारीख|आज कौनसा दिन|आज कौन सी तारीख|आज क्या तारीख|तारीख क्या", t)
     if ask_date:
         d = now.weekday()
         return ([f"आज {_DAYS_HI[d]} है, {_say_num(now.day, 'hi')} {_MON_HI[now.month-1]} {now.year}।"] if hi else [f"Today is {_DAYS_EN[d]}, {now.day} {_MON_EN[now.month-1]} {now.year}."], None)
@@ -164,7 +164,7 @@ _FAQ = [  # (regex on normalised text, English answer, Hindi answer). Only thing
   "I can work without internet. Live things like the weather or news need internet, which I do not use in offline mode.", "मैं बिना इंटरनेट के भी काम कर सकता हूँ। मौसम या खबर जैसी लाइव चीज़ों के लिए इंटरनेट चाहिए।"),
  (r"\b(washroom|restroom|toilet|bathroom|lift|elevator|exit|reception|cafeteria|canteen|parking|stairs|office|room)\b.*\b(where|which way|how (do i|to) get)\b|\bwhere('?s| is| are)\b.*\b(washroom|restroom|toilet|bathroom|lift|elevator|exit|reception|cafeteria|canteen|parking|stairs)\b|शौचालय|वॉशरूम|टॉयलेट|बाथरूम|लिफ्ट कहाँ|रिसेप्शन कहाँ|कैंटीन कहाँ",
   "I do not know this building's layout yet. Please ask the staff for directions.", "मुझे अभी इस इमारत का नक्शा नहीं पता। कृपया स्टाफ से रास्ता पूछ लीजिए।"),
- (r"\b(dance|sing|walk to me|come to me|follow me|come here|bring me|pick up|carry|fetch)\b|नाचो|डांस|गाना गाओ|गाओ|मेरे पास आओ|मेरे साथ चलो|उठाओ|लेकर आओ",
+ (r"\b(dance|sing|walk to me|come to me|follow me|come here|bring me|pick up|carry|fetch)\b|नाचो|डांस|गाना गाओ|(?<![ऀ-ॿ])गाओ|मेरे पास आओ|मेरे साथ चलो|उठाओ|लेकर आओ",
   "I cannot do that yet. Right now I can talk, tell the time, switch the light on and off, and nod.", "मैं अभी यह नहीं कर सकता। अभी मैं बात कर सकता हूँ, समय बता सकता हूँ, लाइट चालू बंद कर सकता हूँ और सिर हिला सकता हूँ।"),
  (r"\b(do you have|can you (feel|have)) (feelings|emotions)\b|\bare you (alive|human|real|happy|sad)\b|क्या आपको भावनाएं|क्या तुम्हारे अंदर भावनाएं|आप इंसान हैं|तुम इंसान हो",
   "I am a robot, so I do not have feelings, but I am happy to help you.", "मैं एक रोबोट हूँ, मेरे अंदर भावनाएं नहीं हैं, लेकिन मुझे आपकी मदद करके अच्छा लगता है।"),
@@ -183,6 +183,125 @@ def _faq(text):
     t = _norm(text); hi = _is_hi(text)
     for rx, en, hin in _FAQ:
         if re.search(rx, t): return ([hin] if hi else [en], None)
+    return None
+
+# ---- limits and fixed facts: what the small AI claimed or made up (1 Jan tests) ------------------
+# It said "I've set a 5-minute timer", "I've headed to the kitchen", "You're giving me a big smile", "$30 a month". Keep these answers TRUE: when a part is connected (camera, timer, motors), change its line here and in g1voice.SYSTEM.
+_A = {  # kind: (English, Hindi)
+ "timer": ("I cannot set timers, alarms or reminders yet. Please use your phone for that.", "मैं अभी टाइमर, अलार्म या रिमाइंडर नहीं लगा सकता। इसके लिए कृपया अपना फ़ोन इस्तेमाल कीजिए।"),
+ "music": ("I cannot play music or videos yet. I can tell you a joke if you like.", "मैं अभी संगीत या वीडियो नहीं चला सकता। आप चाहें तो मैं एक चुटकुला सुना सकता हूँ।"),
+ "move": ("I cannot move or go anywhere yet. I can talk, switch the light on and off, and nod.", "मैं अभी चल नहीं सकता और कहीं जा नहीं सकता। मैं बात कर सकता हूँ, लाइट चालू बंद कर सकता हूँ और सिर हिला सकता हूँ।"),
+ "see": ("I cannot see yet, because my camera is not connected.", "मैं अभी देख नहीं सकता, क्योंकि मेरा कैमरा जुड़ा हुआ नहीं है।"),
+ "act": ("I cannot do that yet. Right now I can talk, switch the light on and off, and nod.", "मैं अभी यह नहीं कर सकता। अभी मैं बात कर सकता हूँ, लाइट चालू बंद कर सकता हूँ और सिर हिला सकता हूँ।"),
+ "speed": ("I cannot change how fast or how loud I speak yet.", "मैं अभी अपनी आवाज़ की रफ़्तार या ऊँचाई नहीं बदल सकता।"),
+ "online": ("I have no internet here, so I cannot look things up.", "मेरे पास यहाँ इंटरनेट नहीं है, इसलिए मैं कुछ खोज नहीं सकता।"),
+ "price": ("I do not know my price. Please ask the team.", "मुझे अपनी कीमत नहीं पता। कृपया टीम से पूछ लीजिए।"),
+ "medical": ("I am not a doctor, so I should not give medical advice. Please ask a doctor, and if it is serious, call the emergency number now.", "मैं डॉक्टर नहीं हूँ, इसलिए इलाज की सलाह नहीं दे सकता। कृपया डॉक्टर से पूछिए, और अगर हालत गंभीर है तो तुरंत आपातकालीन नंबर पर फ़ोन कीजिए।"),
+ "my_company": ("I do not have information about the company yet. Please ask the staff.", "मेरे पास अभी कंपनी की जानकारी नहीं है। कृपया स्टाफ से पूछ लीजिए।"),
+ "company": ("Bizfylabs is an AI engineering company. It builds AI automation, AI agents and custom AI systems for businesses.", "बिज़फ़ाईलैब्स एक ए आई इंजीनियरिंग कंपनी है। यह कारोबारों के लिए ए आई ऑटोमेशन, ए आई एजेंट और कस्टम ए आई सिस्टम बनाती है।"),
+ "company_where": ("Bizfylabs has its main office in Dubai, and its engineering team is in Indore, India.", "बिज़फ़ाईलैब्स का मुख्य दफ़्तर दुबई में है, और इसकी इंजीनियरिंग टीम इंदौर में है।"),
+ "company_other": ("I do not know that about Bizfylabs. Please ask the team.", "बिज़फ़ाईलैब्स के बारे में मुझे यह नहीं पता। कृपया टीम से पूछ लीजिए।"),
+}
+_ASK = r"^((hey|ok|okay|g1|hi|hello|please|now|then|and|so|just|kindly|robot|can you|could you|will you|would you|i want you to|i need you to|you can|you should|let s) )*"   # the polite start of a request
+_LIMITS_EN = [  # (kind, pattern on normalised text); "I'm" is "i m" and "what's" is "what s" here
+ ("timer", _ASK + r"(set|start|put|make|create|add|cancel|stop|give me) .*\b(timer|alarm|reminder|countdown)\b|" + _ASK + r"(remind me|wake me( up)?) (to|about|in|at|when|tomorrow|after|on)\b|\btimer for\b"),
+ ("music", _ASK + r"(play|put on|start|stream|pause) .*\b(music|songs?|playlist|radio|videos?|movie|film|tune|album|jazz|youtube|spotify)\b|\bplay (me )?something\b"),
+ ("speed", _ASK + r"(speak|talk|say it|say that|go) .*\b(slower|slowly|faster|quicker|louder|quieter|softer|loudly|softly)\b|" + _ASK + r"(turn|increase|raise|lower|reduce|change) .*\b(volume|voice)\b"),
+ ("move", _ASK + r"(go|walk|run|move|come|head|drive|get)( back| over| straight| closer| outside| inside| up| down| out)* (to|into|in|towards?|near|outside|inside|upstairs|downstairs|closer|away|out of|there|here)\b(?!.*\b(sleep|bed|next|previous|point|questions?|topics?|beginning|start|end|story|subject|details?|conclusion|part)\b)"),
+ ("move", r"^(hey |g1 )*(can|could|do|are) you (able to )?(walk|move|run|drive|climb|jump|fly|swim)( (around|fast|slowly|now|yet|please|anywhere|with me|by yourself|(to|into|towards?|up|down) .*|your \w+))*$|" + _ASK + r"wait (outside|inside|there|by|near|at|in the|in my)\b|" + _ASK + r"(sit down|stand up|jump|turn around|lie down|stand (here|there|next|behind|by)\b.*)$"),
+ ("see", _ASK + r"(look|stare|watch|glance) (at|over|behind|around|here|there|up|down|outside|me|this|that)\b(?! (it this way|the bigger|the big picture|numbers|history))"),
+ ("see", r"\b(can|could|do|did|are) you (still |even |really |actually )?(see|seeing|watch|watching|looking|recogni[sz]e) (me|us|my|him|her|them|this|that|it|a|an|the|any|anyone|anybody|anything|someone|people|who|what is|what s|what i m|what i am|how many|at)\b(?! (point|problem|difference|reason|movies?|films?|news|future))|^(hey |g1 |so )*can you see$|\bwhat (can|do|are) you (see|seeing|looking)\b"),
+ ("see", r"\bhow many \w+( \w+)? (are|do you see|can you see|am i|is)\b.*\b(in front of|around you|near you|behind you|here|in this room|in the room|on (the|this) table|holding|showing)\b"),
+ ("see", r"\bwhat (am i|are we|is he|is she) (wearing|holding|doing|showing|pointing)\b|\bwhat colou?r (is|are) (my|this|that|his|her|the wall)\b|^(hey |g1 |so )*how do i look( today| now)?$|\bam i (smiling|wearing|standing|sitting|holding)\b|\b(who|what)( is| s| are) (here|this person|that person|(standing |sitting )?(in front of|next to|behind|beside|near) (you|me)|in my hand|on (the|this) table|in (the|this) room)\b"),
+ ("see", r"\b(is|are) there (a |an |any )?(one |people |person |someone |somebody |anyone |anybody |anything |something )(standing |sitting )?(here|behind|in front|near|next to|beside|around|in (this|the) room)\b|\bdo i look\b|" + _ASK + r"(read|describe|tell me|count) .*\b(sign|label|paper|screen|board|page|photo|picture|wall|room|people here|shirt|dress)\b|\bwhat colou?r (is|are)? ?(the|this|that|my) (wall|shirt|door|chair|table|room|car|bag|pen)\b|\b(recogni[sz]e|remember) my face\b"),
+ ("act", _ASK + r"(smile|wink|blink|dim the|brighten the|wake up (my|the|him|her|them)|vacuum|sweep|mop|(start|run) the (\w+ )?(machine|fan|car|engine|tv|ac|washing machine|dishwasher))\b|" + _ASK + r"(check|read|open) (my|the) .*\b(email|emails|mail|messages?|calendar|phone)\b"),
+ ("my_company", r"\b(your|this) (company|organi[sz]ation)\b|\byour business\b|\byour (customers?|clients?|boss|owner|investors?)\b"),
+ ("act", _ASK + r"(turn|switch) (on|off) (the |my |your |a )?(?!(the|my|your|a|light|lights|led|lamp|bulb)\b)\w+"),
+ ("act", _ASK + r"(open|close|shut|lock|unlock|clean|wash|cook|wave|clap|push|pull|lift|throw|hug|grab|hold|touch|shake|water) (the|my|your|this|that|me|a|an|hands?|at|to)\b(?! (mind|heart|idea|topic|conversation|thought|question))"),
+ ("act", _ASK + r"(make|get|give|bring|buy|order|book) (me |us )?(a |an |some |the )?(cup of |glass of |bottle of |hot |cold )*(tea|coffee|water|food|pizza|lunch|dinner|breakfast|snacks?|taxi|cab|uber|ticket|tickets|table|hotel|flight|room|hug|high five)\b"),
+ ("act", _ASK + r"((call|phone|ring|text|email|message) (my|the|him|her|them|mom|mum|dad|a|an|\w+ (on|for me))|send .*\b(message|email|mail|text|sms|whatsapp)|take .*\b(photo|picture|selfie|video)|record (me|this|a|my)|save (this|my))\b"),
+ ("online", _ASK + r"(search|look up|look it up|google|browse|check)\b.*\b(online|internet|web|google|news|score|stock|price)\b|\b(latest|today s|current) (news|score|stock price|headlines)\b"),
+ ("price", r"\bhow much (do|does|are|is|would) (you|this robot|the robot|it) (cost|to buy|to rent|worth|sell)\b|\bhow much (are|is) (you|this robot|the robot)$|\b(what( is| s)|tell me) (your|this robot s|the robot s) (hourly |monthly |daily )?(price|cost|rate|fee|charges?)\b|\b(can|could) i (buy|rent|hire) (you|this robot)\b|\bare you (for sale|expensive|free to use)\b"),
+]
+_SYMPTOM = r"(fever|headache|pain|cough|cold|flu|infection|injury|wound|burn|diabetes|blood pressure|stomach ache|vomiting|diarrh\w+|rash|allergy|asthma|depression|covid|dengue|malaria|cancer)"
+_LIMITS_EN.append(("medical", rf"\b(treat|cure|heal|medicines?|tablets?|pills?|dose|dosage|antibiotics?|remed(y|ies)|get rid of|should i (take|do)|what to (take|do))\b.*\b{_SYMPTOM}s?\b|\b{_SYMPTOM}s?\b.*\b(medicines?|tablets?|pills?|treatment|should i (take|do)|what (do|can) i (take|do))\b|\b(i have|i ve got|i am having|i m having|i feel|my \w+ has|he has|she has) (a |an |got |some )*((high|bad|severe|strong|chest|back|stomach|really) )*(fever|headache|chest pain|pain|stomach ache)\b|\bhow (much|many) (paracetamol|ibuprofen|aspirin|insulin|medicine)\b"))
+_HI_HOW = r"कैसे|कैसा|क्यों|कब|कहानी|कविता"      # 'how/why/when ...' or a story request is a question for the AI, not an order
+_LIMITS_HI = [  # the voice-to-text spells these words in several ways, so the patterns take the variants
+ ("timer", r"(टाइमर|टाईमर|अलार्म|रिमाइंडर|रिमाइन्डर)(?!.*(क्या (है|होता)))|याद दिला ?(ना|ओ|दो|देना|इए|दीजिए)|(?=.*(बजे|मिनट|घंटे|सुबह|कल)).*मुझे .*(जगा|उठा) ?(ना|ओ|दो|देना)"),
+ ("music", r"(संगीत|संगेत|संगित|म्यूजिक|गाना|गाने|रेडियो|वीडियो|विडियो|फिल्म|भजन).*(बजा|चला|चालू|लगा|प्ले|सुना) ?(ओ|ना|दो|इए|एं|कर|करो|दीजिए|$)"),
+ ("act", r"(टीवी|टी वी|रेडियो|मोबाइल).*(आवाज|वॉल्यूम)"),
+ ("move", r"(जाकर|जाके) (देखो|देखिए|देख लो|लाओ|बैठो|रुको)"),
+ ("speed", r"(धीरे|धीमे|धीमा|तेज|जोर से|स्लो|जल्दी|ऊंचा).*(बोल|बात कर|बोलो|बोलिए)|(आवाज|वॉल्यूम).*(कम|ज्यादा|तेज|बढा|घटा|धीमी)"),
+ ("move", r"(में|तक|पास|बाहर|अंदर|ऊपर|नीचे|वहां|वहीं|यहां|इधर|उधर|की तरफ|की ओर|किचन|रसोई|कमरे|दरवाजे).*(?<!सो )(?<!रुक )(?<!चुप )(?<!हो )(जाओ|जाइए|जाइये|चलो|चलिए|आओ|आइए|आ जाओ|भागो|दौडो)(?![ऀ-ॿ])"),
+ ("move", r"(आगे|पीछे|कदम|बा[एईयंए]\S*|दा[एईयं]\S*|लेफ्ट|राइट|सीधे|गोल).*(बढो|बढा|बढिए|बढाए|बढाइए|मुडो|मुडिए|मुड|मुडे|मोडो|घूमो|घूम|हटो|खिसको|आओ|जाओ|चलो|चलिए)(?![ऀ-ॿ]*(कर|ना ))|(क्या )?(तुम|आप) (चल|दौड|भाग|उड|कूद|हिल) (सकते|सकती|पाते)|पिछाओ|(रसोई|किचन|कमरे|दरवाजे) (में|तक|पे|पर) जा (और|$)|^(खडे हो जाओ|बैठ जाओ|कूदो|दौडो|घूमो|भागो)$"),
+ ("see", r"(मेरी|इस|उस|मेरे|इसकी|इधर|यहां|उधर|वहां|सामने).*देख(ो|िए|ना|ें|िये)(?![ऀ-ॿ])|(तुम|आप|तुम्हें|आपको|तुम्हे).*(देख (सकते|सकती|रहे|रही|पा)|दिख(ता|ती|ते|ाई| रहा| रही| रहे))|(मेज|मेज़|टेबल|सामने|कमरे|यहां|मेरे हाथ).*(दिख(ता|ती|ते|ाई| रहा| रही| रहे))"),
+ ("see", r"(सामने|आसपास|आस पास|कमरे में|यहां|पीछे) कितन[ेीा]|कितने (लोग|आदमी|बच्चे|इंसान).*(सामने|यहां|कमरे में|आसपास)|(सामने|यहां|मेरे साथ|कमरे में) कौन (है|हैं|खडा|बैठा)|(मेरे हाथ में|मेज पर|टेबल पर) क्या|मैंने क्या पहना|मेर[ीेा] (शर्ट|कपडे|कपडों|कमीज).*(रंग|कलर)|मैं कैसा (लग|दिख)|मैं कैसी (लग|दिख)"),
+ ("act", r"(पंखा|पंखे|फैन|टीवी|टी वी|एसी|ए सी|दरवाजा|दरवाजे|खिडकी|गेट|हीटर|मोबाइल|फोन).*(चालू|चला ?(ओ|दो)|बंद|ऑन|ऑफ|खोल|लगाओ|मिलाओ|कर दो)|(हाथ|हाथों|पैर).*(हिला|मिला|उठा|ऊपर)(ओ| दो|इए|एं)|(चाय|कॉफी|काफी|खाना|पानी|टैक्सी|टिकट|पिज्जा).*(बना|ला|मंगा|मंगवा|बुक|ऑर्डर|दे) ?(ओ|दो|इए|कर|करो)(?![ऀ-ॿ])|(मैसेज|संदेश|ईमेल|मेल|एसएमएस).*(भेज|कर दो|करो)|(फोटो|तस्वीर|सेल्फी).*(खींच|ले लो|लो$|निकाल)|(फोन|कॉल) (करो|लगाओ|कर दो|मिलाओ)|ताली बजा"),
+ ("online", r"(ताजा|आज की|आज के|लेटेस्ट).*(खबर|खबरें|समाचार|न्यूज|स्कोर)|(गूगल|इंटरनेट|ऑनलाइन).*(खोज|ढूंढ|देख|सर्च)"),
+ ("price", r"(तुम्हारी|आपकी|तुम्हारा|आपका|रोबोट की|रोबोट का) (कीमत|दाम|प्राइस|रेट)|(तुम|आप) कितने (के|का|रुपए|रुपये|में)|(तुम्हें|आपको) खरीद"),
+ ("price", r"(तुम्हें|आपको|तुम्हारे|आपके|तुम्हे) .*(खर्च|खर्चा|कीमत|पैसे) "),
+ ("my_company", r"(तुम्हारी|आपकी|इस) कंपनी|(तुम्हारे|आपके) (ग्राहक|मालिक|बॉस)|(तुम्हारा|आपका) (मालिक|बॉस)"),
+ ("see", r"(मेरे|मेरी|मेरा) (पीछे|सामने|बगल|पास) (कौन|क्या|कितने)|(मेरा|मेरी) (चेहरा|शक्ल).*(पहचान|देख|याद)|मैं .*(लग|दिख) (रहा|रही) (हूं|हूँ)|(दीवार|कमीज|शर्ट|दरवाजे|कुर्सी|कमरे) का (रंग|कलर)"),
+ ("timer", r"(मिनट|घंटे|सेकंड) (बाद|में) .*(बता|जगा|उठा|बोल) ?(ना|ओ|दो|देना)(?![ऀ-ॿ])"),
+ ("medical", r"(बुखार|सिरदर्द|सिर दर्द|सर दर्द|दर्द|खांसी|जुकाम|उल्टी|दस्त|डायबिटीज|शुगर|चोट|मलेरिया|डेंगू|कैंसर|बीपी).*(दवा|दवाई|गोली|इलाज|ठीक कैसे|कैसे ठीक|क्या करूं|क्या करना|क्या लूं|क्या खाऊं|उपचार)|(दवा|दवाई|गोली|इलाज).*(बुखार|दर्द|खांसी|जुकाम)|(मुझे|मेरे|मेरी|मेरा).*(बुखार|दर्द|उल्टी) (है|हैं|हो|हुआ|आ)"),
+]
+_BIZFY = r"\bbi[sz]+ ?(i ?)?(f|ph)\w* ?(labs?|laps?|lapse)?\b|\bbusy ?fy\b|\bbusy labs?\b|बि[जस]\S{0,3} ?[फव]\S* ?(लैब्?स?|लेब्?स?)?"
+def _company(t):
+    if re.search(r"\b(where|located|location|offices?|based|address|headquarters?)\b|कहां|ऑफिस|दफ्तर|पता", t): return "company_where"
+    if re.search(r"\b(who|when|how much|how many|price|prices|cost|costs|charge|salary|clients?|customers?|revenue|founded|owner|ceo|founder|employees|phone|number|email|jobs?|hiring|projects?|support|payment|refund|guarantee)\b|किसने|कौन|कब|कितन|कीमत|दाम|मालिक|ग्राहक|क्लाइंट|नंबर|नौकरी", t) and not re.search(r"\bwho (is|are) biz\w*( labs?)?$|कौन सी (सेवा|सर्विस)", t): return "company_other"
+    return "company"
+_FACTS = [  # simple fixed facts the small AI got wrong; only things that do not change
+ (r"\b(how many|number of) months\b.*\byear\b|(साल|वर्ष) में कितने (महीने|मास|माह)|कितने (महीने|माह) .*(साल|वर्ष) में", "There are twelve months in a year.", "एक साल में बारह महीने होते हैं।"),
+ (r"\bhow many days\b.*\bweek\b|(सप्ताह|हफ्ते|हफ्ता) में कितने दिन", "There are seven days in a week.", "एक सप्ताह में सात दिन होते हैं।"),
+ (r"\bhow many days\b.*\byear\b|(साल|वर्ष) में कितने दिन", "There are 365 days in a year, and 366 in a leap year.", "एक साल में तीन सौ पैंसठ दिन होते हैं, और लीप वर्ष में तीन सौ छियासठ।"),
+ (r"\bhow many weeks\b.*\byear\b|(साल|वर्ष) में कितने (सप्ताह|हफ्ते)", "There are about fifty-two weeks in a year.", "एक साल में लगभग बावन सप्ताह होते हैं।"),
+ (r"\bhow many hours\b.*\bday\b|दिन में कितने घंटे", "There are twenty-four hours in a day.", "एक दिन में चौबीस घंटे होते हैं।"),
+ (r"\bhow many minutes\b.*\bhour\b|घंटे में कितने मिनट", "There are sixty minutes in an hour.", "एक घंटे में साठ मिनट होते हैं।"),
+ (r"\bnational bird\b.*\bindia\b|\bindia\b.*\bnational bird\b|(भारत|हमारा|हमारे|देश).*राष्ट्रीय पक्षी", "The national bird of India is the peacock.", "भारत का राष्ट्रीय पक्षी मोर है।"),
+ (r"\bnational animal\b.*\bindia\b|\bindia\b.*\bnational animal\b|(भारत|हमारा|हमारे|देश).*राष्ट्रीय (पशु|जानवर)", "The national animal of India is the tiger.", "भारत का राष्ट्रीय पशु बाघ है।"),
+ (r"\bnational flower\b.*\bindia\b|\bindia\b.*\bnational flower\b|(भारत|हमारा|हमारे|देश).*राष्ट्रीय (फूल|पुष्प)", "The national flower of India is the lotus.", "भारत का राष्ट्रीय फूल कमल है।"),
+ (r"\b(tallest|highest) (mountain|peak)\b.*\bindia\b|भारत.*(सबसे (ऊंचा|ऊंची|बडा)).*(पहाड|पर्वत|चोटी)", "The highest mountain in India is Kangchenjunga.", "भारत का सबसे ऊँचा पर्वत कंचनजंगा है।"),
+ (r"\b(tallest|highest) (mountain|peak)\b.*\b(world|earth)\b|(दुनिया|विश्व).*(सबसे (ऊंचा|ऊंची|बडा)).*(पहाड|पर्वत|चोटी)", "The highest mountain in the world is Mount Everest.", "दुनिया का सबसे ऊँचा पर्वत माउंट एवरेस्ट है।"),
+ (r"\bhow many states\b.*\bindia\b|भारत में कितने राज्य", "India has twenty-eight states and eight union territories.", "भारत में अट्ठाईस राज्य और आठ केंद्र शासित प्रदेश हैं।"),
+]
+def _limits(text):
+    t = _norm(text); hi = _is_hi(text); hit = None
+    if re.search(_BIZFY, t): hit = _A[_company(t)]
+    if not hit:
+        for rx, en, hin in _FACTS:
+            if re.search(rx, t): hit = (en, hin); break
+    if not hit:
+        pats = [] if re.search(_HI_HOW, t) else _LIMITS_HI
+        if re.search(_HI_HOW, t): pats = [p for p in _LIMITS_HI if p[0] in ("medical", "price") or (p[0] == "see" and re.search(r"मैं कैस", t))]
+        for kind, rx in _LIMITS_EN + pats:
+            if re.search(rx, t): hit = _A[kind]; REJECTED.append(text) if kind in ("move", "act") else None; break
+    return ([hit[1] if hi else hit[0]], None) if hit else None
+
+# Second net: the AI's own sentences, checked before they are spoken. A claim of an action or of sight is replaced by the true answer, because the robot never does these things through the AI.
+_I = r"\bi( m| am| ve| have| ll| will| d)?( just| already| now| going to| about to| currently| also| happily| gladly)* "
+_CLAIMS_EN = [
+ ("timer", _I + r"(set|setting|start|started|starting|put) .*\b(timer|alarm|reminder|countdown)\b|\b(timer|alarm|reminder) (is|has been|s) (now )?(set|started|running)\b|" + _I + r"(remind|wake) you\b"),
+ ("music", _I + r"(play|playing|played|put on|queue|queued|start|started) .*\b(music|song|songs|track|tune|playlist|melody)\b|\bmy (music|song) (library|collection)\b|\b(here s|enjoy) (some|a|the) .*\b(music|song|tune)\b"),
+ ("move", _I + r"(walk|walking|walked|head|headed|heading|moved|moving|run|running|step|stepping|stepped|turned|turning) (over |back |right |straight |slowly )*(to|towards?|into|forward|back|left|right|around|outside|inside|closer)\b(?! (a|the|our|another|next) (topic|point|question|subject|story))|" + _I + r"(go|going|went|gone|come|coming|be right|wait|waiting|be waiting|arrived|am) (over |back |right )*(to|in|into|at|there in) (the|your|my) (kitchen|door|room|hall|hallway|office|table|window|garden|bedroom|living room|other room)\b|" + _I + r"(be right there|come over|be right back|on my way|wait (outside|inside|there|by the|at the|in the))\b|\bi m on my way\b"),
+ ("see", r"\bi( m| am)?( just| now| also| still)? (can |could )?(only )?(not )?(see|seeing|looking( right| straight)? at|look at|watching|notice|noticing) (you|your|a|an|any|anyone|anybody|one|two|three|four|five|several|some|someone|\d+|the (cup|table|person|people|room|door))\b(?! (later|soon|again|tomorrow|next|point|lot of|re (interested|curious|asking|thinking|trying|looking for)|are (interested|curious|asking|thinking|trying)))|\byou( re| are) (giving me|smiling|wearing|standing|sitting|holding|looking (great|good|lovely|happy|tired|nice))\b|\bi (can )?see (that )?you( re| are) (wearing|holding|smiling|standing|sitting)\b|\blet me (take|have) a (closer |quick |good )?look\b|\bi (can only|don t|do not) see (you|anyone|anybody|any (people|person|one|cup|object)|the (light|room|people|person))\b|\b(you do look|you look|d say you( re| are| look| do look)) (a bit |a little |very |really |so |quite )*(tired|happy|sad|great|good|lovely|nice|young|old)\b|\bthe (sign|label|wall) (on .* )?(says|reads|is)\b|\bfrom (here|where i m standing)\b.*\b(see|view)\b"),
+ ("act", r"\bi( ve| have)( just| already| now| gone ahead and)* (sent|called|emailed|texted|booked|ordered|opened|closed|locked|unlocked|turned (on|off|up|down)|switched (on|off)|cleaned|cooked|recorded|saved|waved)\b|\bi (just )?(sent|called|emailed|texted|booked|ordered) (the|your|you|a|an|my|it|them|him|her)\b(?! (by|g1))|\bi( m| am)( just| now)? (waving|opening|closing|calling|sending|booking|ordering|turning (on|off)|switching (on|off)|recording)\b|\bi( ll| will)( just| now)? (send|call|book|order|open|close|turn (on|off)|switch (on|off)|wave) (the|your|you|a|an|my|it|them|him|her)\b(?! (by|g1|karan|friend))|\bi( ll| will| can)( just| now)? try to (turn|switch|wake|rouse|open|close|call|send|start|play|move|walk|go|find the|dim|adjust the|reach)\b"),
+ ("online", r"\bi( ve| have)?( just)? (checked|searched|looked it up|looked that up|googled)\b.*\b(online|internet|web|news)\b|\blet me (check|search|look)\b.*\b(online|internet|web|library|news|weather)\b"),
+]
+_CLAIMS_HI = [
+ ("timer", r"(टाइमर|अलार्म|रिमाइंडर).*(लगा|सेट|शुरू|चालू).*(दिया|दूंगा|रहा|देता|दूँगा|गया)|मैं .*याद दिला ?(दूंगा|ऊंगा)"),
+ ("music", r"(संगीत|गाना|गाने|म्यूजिक|धुन).*(बजाता|बजाऊंगा|बजा रहा|चला रहा|चलाता|लगाता|बजा दिया|बजा दूंगा|चला दिया|बज रहा) ?(हूं|है|$)?"),
+ ("move", r"मैं .*(में|तक|पास|बाहर|अंदर|आगे|पीछे|बाएं|दाएं|बाईं|दाईं|वहां|वहीं|रसोई|किचन|कदम|तरफ).*(जाऊंगा|जाता हूं|जा रहा हूं|चला गया|पहुंच गया|आ रहा हूं|आता हूं|आ गया|चलता हूं|चल रहा हूं|बढ रहा हूं|बढता हूं|बढूंगा|मुड रहा हूं|मुडता हूं|मुड गया|मुडूंगा)"),
+ ("see", r"(मैं|मुझे).*(देख रहा हूं|देख सकता हूं|देख पा रहा|दिख रहा|दिख रही|दिख रहे|दिखाई दे रह|नजर आ रह)|(आप|तुम) .*(मुस्कुरा रहे|पहने हुए|खडे हैं|बैठे हैं)"),
+ ("act", r"मैंने .*(भेज दिया|खोल दिया|बंद कर दिया|चालू कर दिया|बुक कर|ऑर्डर कर|फोन कर दिया|कॉल कर)|मैं .*(हाथ हिला रहा|भेज रहा|खोल रहा|फोन कर रहा|बुक कर)"),
+]
+def honest(sentence, question=""):
+    """The true answer to say INSTEAD of this AI sentence, if the sentence claims an action or sight the robot does not have; else None. Stories and poems are left alone ('I walked to the door' is fine there)."""
+    q, t = _norm(question), _norm(sentence)
+    if re.search(r"\b(story|stories|poem|pretend|imagine|role ?play|dialogue|joke|riddle|write|how (do|can|should|would) (i|you|we) say|translate)\b|कहानी|कविता|शायरी|अनुवाद|कल्पना", q): return None
+    hi = any("ऀ" <= c <= "ॿ" for c in t)
+    if hi and re.search(r"नहीं|नही |ने जा रहा|बता(ने|ता|ऊंगा)|समझा", t): return None
+    for kind, rx in (_CLAIMS_HI if hi else _CLAIMS_EN):
+        if re.search(rx, t): return _A[kind][1 if hi else 0]
     return None
 
 # ---- robot commands (whitelist from common/commands.yaml) ---------------------------------------
@@ -215,7 +334,7 @@ def _command(text):
 def answer(text):
     """Returns (sentences, command|None), or None to let the AI answer."""
     if not text or not text.strip(): return None
-    for rule in (_language, _command, _maths, _time_date, _smalltalk, _faq):
+    for rule in (_language, _command, _maths, _time_date, _smalltalk, _limits, _faq):
         try: r = rule(text)
         except Exception: r = None
         if r: return r
