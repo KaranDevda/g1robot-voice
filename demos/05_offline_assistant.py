@@ -29,11 +29,11 @@ def timed(gen, t0):
         yield s
 
 INTERRUPT_WORDS = {"hey", "ok", "okay", "no", "please", "g1", "ji", "stop", "wait", "hold", "on", "it", "one", "second", "just", "a", "pause", "enough", "quiet", "ruko", "plz", "oh", "uh", "um", "sorry",
-                   "जी", "हाँ", "हां", "अरे", "रुको", "रुकिए", "ठहरो", "ठहरिए", "बस", "चुप", "एक", "मिनट", "सेकंड", "प्लीज़", "प्लीज", "सुनो", "ओके", "ज़रा", "जरा", "ज़रा-सा", "रुकना", "थोड़ा", "ठहर", "ठहर जाओ"}
+                   "जी", "हाँ", "हां", "अरे", "रुको", "रुकिए", "ठहरो", "ठहरिए", "बस", "चुप", "एक", "मिनट", "सेकंड", "प्लीज़", "प्लीज", "सुनो", "ओके", "ज़रा", "जरा", "ज़रा-सा", "रुकना", "थोड़ा", "ठहर", "रुक", "जाओ", "जाइए", "जाइये", "अभी", "रहो", "हो"}
 def interrupt_only(text):
     """True when the sentence is only 'stop / wait / hold on' style words (said while cutting in): it is the interruption itself, not a new question."""
     w = re.sub(r"[^\w\s\u0900-\u0963\u0966-\u097f]", " ", text.lower()).split()
-    return 0 < len(w) <= 8 and all(x in INTERRUPT_WORDS for x in w) and any(x in w for x in ("stop", "wait", "hold", "pause", "enough", "quiet", "ruko", "second", "रुको", "रुकिए", "ठहरो", "ठहरिए", "बस", "चुप", "मिनट", "सेकंड"))
+    return 0 < len(w) <= 8 and all(x in INTERRUPT_WORDS for x in w) and any(x in w for x in ("stop", "wait", "hold", "pause", "enough", "quiet", "ruko", "second", "रुको", "रुकिए", "रुक", "ठहर", "ठहरो", "ठहरिए", "बस", "चुप", "मिनट", "सेकंड"))
 
 def words(t): return re.sub(r"[^\w\s'\u0900-\u0963\u0966-\u097f]", " ", t.lower()).split()   # keeps Devanagari vowel marks, drops the danda
 def intent(text):
@@ -135,7 +135,7 @@ if __name__ == "__main__":
                 if just_interrupted and interrupt_only(text):
                     just_interrupted = False; print("   (you cut in: stopped talking, listening)"); continue          # 'Stop'/'Wait' after an interruption is just the interruption, not a new question and not 'go to sleep'
                 just_interrupted = False
-                if interrupt_only(text) and "stop" not in words(text): print(f"   (ignored: '{text}', nothing was being said)"); continue      # 'Wait.' / 'रुको' while the robot is silent: nothing to answer
+                if interrupt_only(text) and not {"stop", "रुक", "रहो", "हो"} & set(words(text)): print(f"   (ignored: '{text}', nothing was being said)"); continue      # 'Wait.' / 'रुको' while the robot is silent: nothing to answer
                 what = intent(text)
                 if what == "noise": continue                       # nothing real was said: keep listening, no reply
                 if what == "off": say("off"); print("Switched off. Microphone closed."); raise SystemExit
@@ -143,7 +143,7 @@ if __name__ == "__main__":
                 ev = threading.Event()   # speaks sentence by sentence while the AI is still writing; an interruption stops both
                 import rules
                 lead = pick_filler(text) if (args.lead_in and not rules.would_answer(text)) else None      # open question: a short spoken lead-in covers the AI's thinking time
-                done, pre, first, spoken = speak_stream(timed(ask_stream(hist, text, brain, should_stop=ev.is_set), t_end), barge_in=args.barge_in, t_start=t_end, stop=ev, lead=lead)
+                done, pre, first, spoken = speak_stream(timed(ask_stream(hist, text, brain, should_stop=ev.is_set), t_end), barge_in=args.barge_in, t_start=t_end, stop=ev, lead=lead, anyone=args.anyone)
                 print(f"G1:  {spoken}"); _log_turn(text, spoken, args.lang, n); n_st, ms_st = _ECHO.get("stalls", (0, 0)); print(f"   [voice gaps: {n_st}, longest {ms_st} ms]"); print((f"   [last word -> first sound: {first+SIL_MS/1000:.2f}s  (= {SIL_MS/1000:.2f}s end-of-speech wait + {first:.2f}s thinking and starting to speak)]" + (f"  [lead-in; the real answer starts at about {max(_ECHO['content_ready']-t_end+SIL_MS/1000, first+SIL_MS/1000+(len(lead)/24000+0.08)) :.2f}s]" if lead is not None and _ECHO.get("content_ready") else "")) if first else "   [no reply]")
                 just_interrupted = bool(done)
                 if done: prefix = pre; print(f"   (interrupted: listening; stopped after {_ECHO.get('stop_ms', 0)} ms of your voice)"); print(f"   debug: {_ECHO.get('dbg')}")

@@ -254,6 +254,19 @@ def _is_hint_echo(text, lp):
     if len(w) >= 3 and len(set(w)) <= len(w) / 3: return True          # 'बहुत बहुत बहुत बहुत': a loop, not speech
     return bool(c) and c in _hi_clean(HI_PROMPT) and (lp < -0.15 or len(c) >= 0.5 * len(_hi_clean(HI_PROMPT)))
 
+import re as _re
+_HI_STOP = _re.compile(r"((?:(?:अरे|जी|नहीं|बस|प्लीज़?|ज़?रा|अ[भबप]ी|अब ही) )*)(?:(रु[कखगघ]?|रू[कखगघ]|रो[कखग]) ?(?:जाओ|जाव|जो|जाइए|जाइये)|(रुको|रुकिए|रुकिये|रोको|ठहरो|ठहरिए|चुप रहो|चुप हो जाओ))((?: (?:एक मिनट|ज़?रा|प्लीज़?|अभी|बस))*)(?: |$)")
+def _hi_stop(text):
+    """'रुक जाओ' (stop) however Whisper wrote it, in its right spelling; '' for anything else. On the recordings of 'अभी रुक जाओ' (1 Jan) it came back as 'रोख जाओ', 'रुग जाओ', 'रुख जाओ', 'रु जाओ' and never once right,
+    so the robot chatted on instead of stopping. Only a sentence that is nothing but this counts, said once or over and over (people do, and Whisper does when no pause follows)."""
+    import unicodedata
+    t = _re.sub(r"[\s।?.,!]+", " ", unicodedata.normalize("NFC", text)).strip(); first, at = None, 0
+    while at < len(t):
+        m = _HI_STOP.match(t, at)
+        if not m: return ""
+        first, at = first or m, m.end()
+    return (_re.sub(r"अ[बप]ी|अब ही", "अभी", first[1]) + (first[3] or "रुक जाओ") + first[4]) + "।" if first else ""
+
 def _hi_pass(samples):
     """Hindi text: fast turbo pass with the hint first (about 1.8 s); if it is not sure (confidence below -0.10), the full large-v3 model (4-6 s, far more accurate: 2.7 % vs 10.9 % word errors on 40 real clips) decides.
     Returns (text, confidence); text '' when nothing credible."""
@@ -261,7 +274,7 @@ def _hi_pass(samples):
     if lp < -0.10 and _script(t) == "deva" and lp >= -0.30 and os.environ.get("G1_HI_ACCURATE") == "1" and _up(f"http://127.0.0.1:{PORTS['whisper_hi']}/"):   # slow (4-6 s): off in the live loop, on with G1_HI_ACCURATE=1 (e.g. for transcribing recordings); English never reaches it
         t2, lp2, _ = _post_stt(samples, "hi", HI_PROMPT, port=PORTS["whisper_hi"])
         if _script(t2) == "deva" and lp2 >= -0.15 and not _is_hint_echo(t2, lp2): return t2, lp2
-    return ("" if _is_hint_echo(t, lp) else t), lp
+    return ("" if _is_hint_echo(t, lp) else _hi_stop(t) or t), lp
 
 def stt_talk(samples, lang="en"):
     """Speech-to-text for the conversation (not the wake word): Hindi uses the fast+accurate cascade with the Hindi hint."""
@@ -309,6 +322,7 @@ def _stt_auto(samples):
         et, elp = run_en()
         if sure_en(et, elp): L["last"] = "en"; return et
         ht, hlp = _hi_pass(samples)
+    if hlp >= -0.5 and _hi_stop(ht) and _re.sub(r"[^a-z ]", "", et.lower()).strip() not in short_ok: L["last"] = "hi"; return ht      # 'stop' must never lose to an invented English sentence ("I eat one.")
     s_en = elp if (et and _script(et) == "latin") else -9.0
     s_hi = -9.0
     if ht and _script(ht) == "deva": s_hi = hlp + (0.4 if _hindi_evidence(ht) else -0.25)
@@ -653,12 +667,12 @@ def _speak_duck(sentences, t_start, stop, listen):
     if err and not spoken: raise err[0]
     return interrupted, prefix, first, " ".join(spoken)
 
-def speak_stream(sentences, barge_in=False, t_start=None, stop=None, lead=None):
+def speak_stream(sentences, barge_in=False, t_start=None, stop=None, lead=None, anyone=False):
     """Speaks sentences as they arrive (voice streams while it is made; the next sentence is prepared while the last one plays).
     barge_in=True also listens (echo-cancelled, and only YOUR voice counts, see speaker.py) and stops everything if you talk over it. Pass the same threading.Event as `stop` here and as
     should_stop=stop.is_set to ask_stream so an interruption also stops the model. Returns (interrupted, prefix, first_sound_seconds, spoken_text)."""
     import threading
-    return _speak_plain(sentences, t_start, stop or threading.Event(), barge=barge_in, lead=lead)
+    return _speak_plain(sentences, t_start, stop or threading.Event(), barge=barge_in, lead=lead, anyone=anyone)      # anyone: every voice may cut in, not only one that is a little like the enrolled one
 
 _AEC = {"ec": None}
 BARGE_TH = 0.42      # speaker match needed on the echo-cancelled mic to count as "you are talking over me" (0.62 to wake it; the cleaned, short clip scores a little lower)
@@ -673,7 +687,7 @@ def aec_train(seconds=4.0):
     _speak_plain(iter(["(training)"]), None, __import__("threading").Event(), barge=True, train=noise())
     ec = _AEC["ec"]; return ec.erle_db() if ec else 0.0
 
-def _speak_plain(sentences, t_start, stop, barge=False, train=None, prebuffer_s=0.12, lead=None):
+def _speak_plain(sentences, t_start, stop, barge=False, train=None, prebuffer_s=0.12, lead=None, anyone=False):
     """Clean playback on its own audio callback (100 ms device buffer), so the voice does not crackle or stutter.
     With barge=True a second thread listens to the microphone: the robot's own voice is subtracted (aec.py), and when what is left is speech AND matches YOUR voiceprint
     (speaker.py) the robot stops. The robot's echo can no longer cut it off (its voice does not match yours). The volume dips as soon as speech is seen, and comes back if it was not you.
@@ -698,10 +712,10 @@ def _speak_plain(sentences, t_start, stop, barge=False, train=None, prebuffer_s=
                     q.put(("pcm", np.zeros(24000*25//100, np.int16)))     # 0.25 s pause after each sentence
         except Exception as ex: err.append(ex)
         finally: q.put(("end", None))
-    threading.Thread(target=work, daemon=True).start()
     ring, lock = [np.zeros(0, np.int16)], threading.Lock()
     st_ = {"started": False, "first": None, "ended": False, "done": False, "gain": 1.0, "target": 1.0, "under": 0, "interrupted": False, "prefix": None, "t_int": None}
     refq = {"t": deque(maxlen=600), "e": deque(maxlen=600)}
+    threading.Thread(target=work, daemon=True).start()      # only now: it uses ring and st_, and a voice that is ready at once got there before they existed
     def cb(out, frames, tinfo, status):
         if status: st_["under"] += 1
         with lock:
@@ -714,7 +728,7 @@ def _speak_plain(sentences, t_start, stop, barge=False, train=None, prebuffer_s=
     stream = sd.OutputStream(samplerate=24000, channels=1, dtype="int16", blocksize=480, latency=0.1, callback=cb)
     def mon():
         """microphone watcher while the robot talks (the mic signal has no robot echo: macOS voice processing or a headset)"""
-        B = 480; _MIC.start(); _MIC.flush(); is_speech = make_vad("silero", 0.3); vp = spk.load(); noise, act, quiet, last_try, base = 80.0, 0.0, 0, 0.0, 150.0
+        B = 480; _MIC.start(); _MIC.flush(); is_speech = make_vad("silero", 0.3); vp = None if anyone else spk.load(); noise, act, quiet, last_try, base = 80.0, 0.0, 0, 0.0, 150.0
         hist = deque(maxlen=54); t_speech = None; t_mon0 = time.time()
         try:
             if True:
