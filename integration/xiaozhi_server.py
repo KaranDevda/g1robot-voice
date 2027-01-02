@@ -28,7 +28,7 @@ log = lambda *a: print(time.strftime("%H:%M:%S"), *a, flush=True)
 class RealPipeline:
     def __init__(self, lang="en-fast", brain="auto", anyone=False):
         import g1voice as g, speaker; self.g, self.speaker = g, speaker
-        modes = {"en-fast": ("small.en", "en"), "en": ("large-v3-turbo", "en"), "hi": ("large-v3-turbo", "hi"), "auto": ("large-v3-turbo", "auto")}
+        modes = {"en-fast": ("small.en", "en"), "en": ("large-v3-turbo", "en"), "hi": ("large-v3", "hi"), "auto": ("large-v3", "auto")}
         model, self.wlang = modes[lang]
         g.ensure_whisper(model, self.wlang); g.ensure_llama(); g.ensure_maya()
         self.brain = "cloud" if (brain == "auto" and os.environ.get("ANTHROPIC_API_KEY")) or brain == "cloud" else "local"

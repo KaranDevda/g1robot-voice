@@ -84,3 +84,14 @@ FINE = ["I see what you mean.", "I don't see any problem with that.", "Let me lo
 bad = [x for x in CLAIM if not rules.honest(x, "hello")] + [(x, rules.honest(x, "hello")) for x in FINE if rules.honest(x, "hello")]; assert not bad, "\n".join(map(str, bad))
 assert rules.honest("I walked to the door and opened it.", "Tell me a story") is None and not any(rules.honest(v, "x") for pair in rules._A.values() for v in pair)
 print("false-claim checks passed")
+
+# 2 Jan: what the recognisers really wrote for real Hindi sentences
+for said, want in (("भारत की प्रदानमंत्री कौन है?", "जाँच नहीं सकता"), ("दुनिया का सबसे उंचा पहाड कौन सा है?", "एवरेस्ट"), ("साथ गुन आठ कितना होता है?", "छप्पन"), ("साथ कुणा आठ कितना होता है?", "छप्पन")):
+    r = rules.answer(said); assert r and want in " ".join(r[0]), (said, r)
+for said, want in (("तुम्हारी बैटर कितनी है?", "बैटरी"), ("दुनिया का सबसे उच्छा पहाड कौन सा है?", "एवरेस्ट"), ("भारत की व्रथनमंत्री कौन है?", "जाँच नहीं सकता")):
+    r = rules.answer(said); assert r and want in " ".join(r[0]), (said, r)
+r = rules.answer("सिर्हिलाओ।"); assert r and r[1]["cmd"] == "servo_nod", r
+r = rules.answer("भारत के वित्तमंत्री कौन हैं?"); assert r is None or "प्रधानमंत्री" not in " ".join(r[0]), r
+r = rules.answer("शेर ही लाओ।"); assert r and r[1]["cmd"] == "servo_nod", r
+assert rules.answer("शेर जंगल में रहता है") is None
+print("misheard Hindi (2 Jan) checks passed")

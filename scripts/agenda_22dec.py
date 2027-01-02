@@ -41,14 +41,14 @@ WAKE_POS = [("normal", "Hey G1")]*5 + [("fast", "Hey G1  (fast)")]*2 + [("quiet"
 WAKE_NEG = ["Hey Jeevan", "Hey Jarvis", "Hey Siri", "Hey Gigi", "Hey Jim, one second"]
 
 # ---------------- helpers ----------------
-DRY = False
+DRY = False; TITLE = "G1 voice test, 22 Dec"
 def dialog(text, buttons, answer=None):
     """macOS pop-up -> button pressed (or typed text when answer is given); None = Stop / closed. In --dry mode the last button is pressed at once."""
     if DRY: return answer if answer is not None else buttons[-1]
     esc = lambda t: t.replace("\\", "\\\\").replace('"', '\\"'); bl = "{" + ", ".join(f'"{esc(b)}"' for b in buttons) + "}"
     extra = f' default answer "{esc(answer)}"' if answer is not None else ""
     what = "text returned" if answer is not None else "button returned"
-    r = subprocess.run(["osascript", "-e", f'{what} of (display dialog "{esc(text)}"{extra} with title "G1 voice test, 22 Dec" buttons {bl} default button "{esc(buttons[-1])}" giving up after 900)'], capture_output=True, text=True)
+    r = subprocess.run(["osascript", "-e", f'{what} of (display dialog "{esc(text)}"{extra} with title "{TITLE}" buttons {bl} default button "{esc(buttons[-1])}" giving up after 900)'], capture_output=True, text=True)
     out = r.stdout.strip()
     if answer is not None: return out if r.returncode == 0 else None
     return out if out and out != "Stop" else None

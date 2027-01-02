@@ -53,6 +53,11 @@ Say **"Hey G1"** once, then keep talking. It sleeps on "stop", "sleep" or 10 sec
 - **Cloud brain** (`--brain cloud`) built, **never run against the real API** (no key).
 - **Trained "Hey G1" model** exists but is only a secondary gate (look-alikes still pass 20 %); the phrase check plus speaker check do the work.
 - **One command:** `./run_g1.sh`. Every turn is logged to `out/live/conversation_<date>.jsonl`.
+## Update 2 Jan 2027: live test on the laptop mic
+- **Hindi is understood much better:** large-v3 with fast settings is now the Hindi model (22 Dec recordings: 52 % -> 23 % word errors; about 1.8 s per sentence). Live: 8/12 Hindi and 3/3 English answers right; 11/12 Hindi on the same recordings after further fixes.
+- **Interrupting:** 5/5 caught live, in Hindi and English. He turns his volume down at once and stops fully after about 0.6 s. He stopped by himself in 1 of 4 silent rounds, probably because of a voice nearby.
+- Test it yourself: `scripts/live_check.py`. Numbers and open points: [STATUS.md](STATUS.md). Where older sections below disagree, this one is right.
+
 ## Update 22 Dec: live test with the real voice
 - **Barge-in on the laptop speakers:** **5 of 5** planned interruptions caught, robot quiet in **median 125 ms** (116-220 ms). **2 of 3 silent trials stopped by themselves**, so it is not clean yet.
 - **Real-voice speech-to-text on the echo-cancelled laptop mic is weaker than the studio-clip numbers:** auto language picked the right language 9/10 + 9/10, but word errors were **35 % English / 48 % Hindi**. Hindi commands by voice: **4/10** answered right (the rules work, the hearing is the problem).

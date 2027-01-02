@@ -16,19 +16,31 @@ class Out:
     def start(s): s.on = True; threading.Thread(target=s.run, daemon=True).start()
     def run(s):
         t = time.perf_counter()
-        while s.on: s.cb(np.zeros((s.n, 1), np.int16), s.n, None, None); t += 0.02; time.sleep(max(0, t-time.perf_counter()))
+        while s.on:
+            o = np.zeros((s.n, 1), np.int16); s.cb(o, s.n, None, None); PLAYED.append((t, resample_poly(o[:, 0].astype(float), 2, 3))); t += 0.02; time.sleep(max(0, t-time.perf_counter()))
     def stop(s): s.on = False
     close = stop
+PLAYED = []      # (time, what he really played, volume changes included, at 16 kHz)
+def leak(t0, t1, gain, late=0.15):
+    """His own voice as the microphone hears it between t0 and t1: `late` seconds after it was played."""
+    x = np.zeros(int(round((t1-t0)*SR)))
+    for t, b in PLAYED[-40:]:
+        i = int(round((t + late - t0)*SR)); a, e = max(0, i), min(len(x), i+len(b))
+        if a < e: x[a:e] += b[a-i:e-i]
+    return x*gain
 class Mic:
     """The microphone: a quiet room plus `sound` from AT seconds after he started to speak, 30 ms at a time."""
     guard = 0.0
-    def __init__(s, sound): s.x, s.i, s.t = sound, 0, None
+    def __init__(s, sound, leaks=()): s.x, s.i, s.t, s.leaks = sound, 0, None, leaks
     def start(s): s.t = s.t or time.perf_counter()
     def flush(s): pass
     def hush(s, tail=0.2): pass
     def read(s):
         s.i += 1; time.sleep(max(0, s.t + s.i*B/SR - time.perf_counter())); f = s.x[(s.i-1)*B:s.i*B]
-        return np.pad(f, (0, B-len(f))).astype(np.int16)
+        f = np.pad(f, (0, B-len(f))).astype(float); now = s.i*B/SR
+        for a, e, gain in s.leaks:
+            if a <= now < e: f += leak(s.t + now - B/SR, s.t + now, gain)
+        return np.clip(f, -32768, 32767).astype(np.int16)
 AT = 1.0
 room = lambda sec: np.random.default_rng(1).normal(0, 40, int(SR*sec))
 def load(p):
@@ -37,8 +49,10 @@ def load(p):
 def trim(x, pk=0.25):      # from the first sound on, so AT is the moment the voice starts
     x = x/np.abs(x).max(); return x[np.argmax(np.abs(x) > 0.05):][:int(1.8*SR)]*pk*32767
 def trial(sound, anyone):
-    bg = room(3.2); n = int(AT*SR); s = sound[:len(bg)-n]; bg[n:n+len(s)] += s
-    g1voice._MIC = Mic(bg); g1voice._ECHO.pop("barge_scores", None)
+    leaks = ()
+    if isinstance(sound, tuple): sound, leaks = np.zeros(10), sound
+    PLAYED.clear(); bg = room(3.2); n = int(AT*SR); s = sound[:len(bg)-n]; bg[n:n+len(s)] += s
+    g1voice._MIC = Mic(bg, leaks); g1voice._ECHO.pop("barge_scores", None)
     done, pre, _, _ = g1voice._speak_plain(iter(["x"]), None, threading.Event(), barge=True, anyone=anyone)
     return done, (g1voice._MIC.i*B/SR - AT)*1000, (g1voice._ECHO.get("barge_scores") or [(None,)])[-1][0]
 HIS = resample_poly(load(ROOT/"out/speak_en.wav"), 3, 2); HIS = (HIS/np.abs(HIS).max()*9000).astype(np.int16)
@@ -58,8 +72,13 @@ def cases():
     t = np.arange(int(1.8*SR)); rng = np.random.default_rng(2); click = np.zeros(SR); click[:240] = rng.normal(0, 9000, 240)
     his = resample_poly(load(ROOT/"out/speak_en.wav"), SR, SR); his = his/np.abs(his).max()
     for name, x in (("his own echo, -40 dB", his*330), ("a click", click), ("a fan", np.cumsum(rng.normal(0, 60, len(t)))*0 + rng.normal(0, 700, len(t)))): yield "nobody", name, x[:int(1.8*SR)], True, False
+    # 22 Dec: he stopped by himself in 2 of 3 silent trials; the echo canceller let bursts of his own voice through, one of them as loud as a person
+    for name, lk in (("his voice leaks through, loud, 1 s", ((1.0, 2.0, 0.8),)), ("his voice leaks through, quieter, all the time", ((0.3, 3.2, 0.3),)), ("his voice leaks through, three bursts", ((0.6, 0.9, 0.8), (1.5, 1.9, 0.6), (2.3, 2.8, 0.8)))): yield "nobody", name, lk, True, False
 
 if __name__ == "__main__":
+    url = f"http://127.0.0.1:{g1voice.PORTS['whisper_en']}/"; mine = not g1voice._up(url)
+    if mine:      # a single short word ("Stop.") is checked by the English recogniser
+        import atexit; g1voice.ensure_whisper("small.en", "en", port=g1voice.PORTS["whisper_en"]); atexit.register(lambda: subprocess.run(["pkill", "-f", f"whisper-server.*--port {g1voice.PORTS['whisper_en']}"]))
     i, n = map(int, os.environ.get("SHARD", "0/1").split("/")); bad = 0; stops = []
     for who, what, x, anyone, want in list(cases())[i::n]:
         done, ms, sc = trial(x, anyone); ok = done == want; bad += not ok

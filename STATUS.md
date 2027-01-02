@@ -1,5 +1,5 @@
 # G1 Voice – Status board (Karan)
-_Updated 22 Dec (see sections below up to 21 Dec). Target hardware (confirmed by Karan 19 Dec): Raspberry Pi 4 (8 GB), ESP32-S3, camera (vision), Raspberry Pi Pico 2 W, Arduino. No Jetson, no Pi 5._
+_Updated 2 Jan 2027 (newest section at the end). Target hardware (confirmed by Karan 19 Dec): Raspberry Pi 4 (8 GB), ESP32-S3, camera (vision), Raspberry Pi Pico 2 W, Arduino. No Jetson, no Pi 5._
 | ID | Task | Status |
 |---|---|---|
 | P0 | Repo, env, contracts, Mac baseline | Done on Mac (Pi/ESP32 steps wait for hardware) |
@@ -123,3 +123,14 @@ Analysed `78/xiaozhi-esp32` (MIT, firmware) and `espressif/esp-sr` (wake word + 
   - **Colleague (Tarun) vs the only-my-voice check:** let in on **2 of 5 wake phrases** and **2 of 3 sentences** (voice match 0.53-0.64 against 0.62 / 0.55). Karan on this path scored 0.50-0.61, so the speaker check **cannot separate Karan from a colleague** here; it is not a safe gate with echo cancellation. Needs a voiceprint enrolled through the same echo-cancelled mic and more voices.
   - **New "Hey G1" clips** (15 + 5 look-alikes): phrase check wakes on 12/15; misses were far (1), after a pause (1), and one clip heard as "Is even". Look-alikes **"Hey Jeevan", "Hey Gigi", "Hey Jim" were all heard as "Hey G1" and woke it (3/5)**. Retrained wake model (now 20 real training positives): held-out real "Hey G1" recall 0.967, look-alike/speech false accepts 0.074 (before 0.972 / 0.077; the held-out set grew, so not exactly comparable): **no real improvement**; look-alike false accepts still 13 %.
 - **Open after today:** fix the false stops while silent; Hindi speech-to-text on the real laptop mic; speaker check through the echo-cancelled path; look-alike wake words. **Team check (22 Dec): no blockers reported by any team member**, so the drafted messages in `docs/team_asks_22dec.md` were not needed. Today's agenda is complete.
+
+## 2 Jan 2027: live test, better hearing on the laptop mic, no more stopping by himself
+Live test with Karan's voice (`scripts/live_check.py`, results `benchmarks/results/live_20270102.md`), sound path of `./run_g1.sh`.
+- **Hearing, live (14 Hindi + 6 English sentences):** language right 19/20; word errors Hindi 29 %, English 6 %; right answers Hindi 8/12, English 3/3. The same sentences from the plain microphone (no echo cancellation): language 20/20, Hindi 20 %, answers 9/12.
+- **Fixed after that test, re-scored on the same recordings (not a new live test):** Hindi answers 11/12, language 20/20, English recognised in 0.3 s (was 2.2 s, sometimes 8-10 s). Part of the gain is spelling fixes made from these very sentences.
+- **What changed in hearing:** Hindi model large-v3 with the fast settings (22 Dec clips: word errors 52 % -> 23 %, 1.2 s -> 1.8 s); English recogniser always first; the surer recogniser wins (large-v3 translates English into Hindi, so "it is real Hindi" proves nothing); the plain microphone is used for understanding while G1 is silent; a click no longer uses up the recording; pieces of our own Hindi hint are thrown away.
+- **Interrupting, live:** 5/5 caught ("Stop", "रुक जाओ", "Wait", a Hindi question, quiet "Stop"). Full stop after a median 569 ms (299-869); his volume drops to 10 % first. Slower than 22 Dec (125 ms) on purpose: he now waits to see whether the voice goes on once he is quiet.
+- **Stopping by himself, live:** 1 of 4 silent rounds (22 Dec: 2 of 3). That one was probably not his echo: the sound went on 0.6 s after he was quiet and did not match his text. Probably a voice nearby; with `--anyone` every voice may interrupt him.
+- **No false claims:** timer (Hindi + English), music, walking and seeing all refused correctly, live.
+- **Tests:** new `tests/test_recorder.py`, `tests/test_demo_run.py` (whole robot on recordings, no sound), own-voice-leak cases in `tests/test_barge_sim.py` (3 of 3 false stops with the old code, 0 of 3 now). All pass, also rules, intent, xiaozhi.
+- **Open:** Hindi takes about 2.2 s from last word to first sound (English about 0.6 s); long Hindi words ("प्रधानमंत्री") still misheard; voices nearby can interrupt (needs a voiceprint made through this microphone); look-alike wake words; the fixes made after the live test need a short live re-check.

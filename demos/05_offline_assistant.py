@@ -20,7 +20,7 @@ SLEEP = ("stop", "sleep", "go to sleep", "goodbye", "good bye", "bye", "that's a
 OFF = ("turn off", "switch off", "shut down", "shutdown", "power off", "exit", "बंद कर दो", "बंद हो जाओ", "शट डाउन", "स्विच ऑफ", "टर्न ऑफ", "टर्न आफ", "तरन अफ", "टर्नऑफ", "टर्न अफ", "तर्न ऑफ")
 SAY = {"en": {"yes": "Yes?", "sleep": "Okay, going to sleep.", "idle": "Going to sleep.", "off": "Switching off. Goodbye."},
        "hi": {"yes": "जी?", "sleep": "ठीक है, मैं सोने जा रहा हूँ।", "idle": "मैं सोने जा रहा हूँ।", "off": "बंद कर रहा हूँ। अलविदा।"}}
-MODES = {"en": ("small.en", "en"), "hi": ("small-multi", "hi"), "auto": ("small-multi", "auto")} if os.environ.get("G1_PROFILE") == "pi" else {"en": ("large-v3-turbo", "en"), "en-fast": ("small.en", "en"), "hi": ("large-v3-turbo", "hi"), "auto": ("large-v3-turbo", "auto")}
+MODES = {"en": ("small.en", "en"), "hi": ("small-multi", "hi"), "auto": ("small-multi", "auto")} if os.environ.get("G1_PROFILE") == "pi" else {"en": ("large-v3-turbo", "en"), "en-fast": ("small.en", "en"), "hi": ("large-v3", "hi"), "auto": ("large-v3", "auto")}
 def timed(gen, t0):
     """Prints when the model's first sentence arrived (for finding where the delay is)."""
     first = True
@@ -44,7 +44,7 @@ def intent(text):
     if (k <= 3 and "stop" in w.split()) or (k <= 6 and any(p in w for p in SLEEP if p != "stop")): return "sleep"
     return "chat"
 def save_heard(audio, n):
-    d = Path(__file__).parent.parent/"out/live"; d.mkdir(parents=True, exist_ok=True); save_wav(d/f"heard_{n:03d}.wav", audio)
+    d = Path(os.environ.get("G1_LIVE_DIR") or Path(__file__).parent.parent/"out/live"); d.mkdir(parents=True, exist_ok=True); save_wav(d/f"heard_{n:03d}.wav", audio)
 
 
 _PHANTOM = {"thank you", "thanks", "thank you so much", "bye", "bye bye", "goodbye", "you", "okay", "ok", "yeah", "yes", "no", "hmm", "uh", "um", "oh", "so", "the", "i", "what", "thanks for watching",
@@ -61,7 +61,7 @@ def _is_phantom(text, level, speech_ms):
 def _log_turn(heard, replied, lang, n):
     """Conversation track: what the speech-to-text heard and what the robot answered, one JSON line per turn (out/live/conversation_<date>.jsonl), so wrong answers can be traced to a misheard question or a bad reply."""
     import json, datetime
-    d = Path(__file__).parent.parent/"out/live"; d.mkdir(parents=True, exist_ok=True)
+    d = Path(os.environ.get("G1_LIVE_DIR") or Path(__file__).parent.parent/"out/live"); d.mkdir(parents=True, exist_ok=True)
     with open(d/f"conversation_{datetime.date.today():%Y%m%d}.jsonl", "a", encoding="utf-8") as f:
         f.write(json.dumps({"time": datetime.datetime.now().isoformat(timespec="seconds"), "audio": f"heard_{n:03d}.wav", "lang_mode": lang, "heard": heard, "replied": replied}, ensure_ascii=False) + "\n")
 if __name__ == "__main__":
@@ -94,10 +94,10 @@ if __name__ == "__main__":
     started = []   # model servers this run started (stopped again on exit; ones that were already running are left alone)
     if not _up(f"http://127.0.0.1:{PORTS['whisper']}/"): started.append(f"whisper-server.*--port {PORTS['whisper']}")
     if not _up(f"http://127.0.0.1:{PORTS['llama']}/health"): started.append(f"llama-server.*--port {PORTS['llama']}")
+    two = args.lang in ("auto", "hi") and args.profile != "pi"
+    if two and not _up(f"http://127.0.0.1:{PORTS['whisper_en']}/"): started.append(f"whisper-server.*--port {PORTS['whisper_en']}")
     ensure_whisper(model, wlang); ensure_llama()
-    if args.lang == "auto": ensure_whisper("small.en", "en", port=PORTS["whisper_en"])      # dedicated fast English recogniser next to the Hindi one: both run on every sentence in auto mode
-    if args.lang in ("auto", "hi") and os.environ.get("G1_PROFILE") != "pi" and os.environ.get("G1_HI_ACCURATE") == "1":
-        from g1voice import ensure_whisper as _ew; _ew("large-v3", "hi", port=PORTS["whisper_hi"]); started.append(f"whisper-server.*--port {PORTS['whisper_hi']}")   # accurate Hindi model next to the fast one
+    if two or args.lang == "auto": ensure_whisper("small.en", "en", port=PORTS["whisper_en"])      # dedicated fast English recogniser next to the Hindi one: the wake phrase, 'stop' over his voice, and every sentence in auto mode
     was_up = _up(f"http://127.0.0.1:{MAYA_PORT}/health")
     if ensure_maya():
         if not was_up: started.append(f"maya-server.*--port {MAYA_PORT}")
@@ -127,7 +127,7 @@ if __name__ == "__main__":
                     if not ok: print(f"   (not your voice, ignored: voice match {sc:.2f})"); continue
                 lv = level_db(audio)
                 if _REC.get("speech_ms", 0) < 240 or lv < -52: print(f"   (ignored: background noise, {_REC.get('speech_ms', 0)} ms of speech, {lv:.0f} dBFS)"); continue     # nothing was really said: no speech-to-text, no reply
-                n += 1; save_heard(audio, n); t_end = time.time(); early = _REC["early"]; text = early.result() if early is not None else stt_talk(audio, wlang); print(f"You: {text}   [your voice level {level_db(audio):.0f} dBFS{' - TOO QUIET, speak louder or closer' if level_db(audio) < -42 else ''}; speech-to-text: {'was already done' if early is not None else ''} waited {time.time()-t_end:.2f}s]")
+                n += 1; save_heard(audio if _REC.get("raw") is None else _REC["raw"], n); t_end = time.time(); early = _REC["early"]; text = early.result() if early is not None else stt_talk(audio if _REC.get("raw") is None else _REC["raw"], wlang); print(f"You: {text}   [your voice level {level_db(audio):.0f} dBFS{' - TOO QUIET, speak louder or closer' if level_db(audio) < -42 else ''}; speech-to-text: {'was already done' if early is not None else ''} waited {time.time()-t_end:.2f}s]")
                 if args.lang in ("en", "en-fast", "auto") and re.search(r"\b(the|a|an|to|and|of|on|in|my|your|turn|then|please)\W*$", text.strip().lower()) and _REC.get("frag", 0) < 2:   # stopped mid-sentence ("Turn on the ..."): keep listening and join the next part
                     _REC["frag"] = _REC.get("frag", 0) + 1; prefix = audio; print("   (sentence not finished, listening on...)"); continue
                 _REC["frag"] = 0

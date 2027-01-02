@@ -59,7 +59,7 @@ def _tokens_numbers(toks):
 
 _OPS = {"+": ["plus", "add", "added", "जोड़", "जोड", "जोड़ो", "जोडो", "जोड़ना", "जोड़ेंगे", "जोड़ें", "जोड़कर", "प्लस", "जमा", "जोड़ा", "जोड़ेगे", "जोडेंगे", "जोडेगे"],
         "-": ["minus", "subtract", "less", "घटा", "घटाओ", "घटाइए", "घटाने", "घटाएं", "घटाएँ", "घटाया", "माइनस", "ऋण", "घटाना"],
-        "*": ["times", "multiplied", "multiply", "गुणा", "गुना", "गुणन", "टाइम्स", "गुणाकार"],
+        "*": ["times", "multiplied", "multiply", "गुणा", "गुना", "गुन", "गुणन", "टाइम्स", "गुणाकार"],
         "/": ["divided", "divide", "over", "भाग", "भागा", "भाजित"]}
 _OP_OF = {_norm(w): op for op, ws in _OPS.items() for w in ws}
 _SYM = {"+": "+", "-": "-", "x": "*", "×": "*", "*": "*", "/": "/", "÷": "/"}
@@ -69,7 +69,7 @@ def _maths(text):
     hi = _is_hi(text); t = text.lower()
     t = re.sub(r"(?<=\d)\s*([+\-x×*/÷])\s*(?=\d)", lambda m: " " + {"+": "plus", "-": "minus", "x": "times", "×": "times", "*": "times", "/": "divided", "÷": "divided"}[m.group(1)] + " ", t)   # "2+2" -> "2 plus 2"
     t = _norm(t)
-    _op = "गुणा|गुना|जमा|जोड़|जोड|प्लस|घटा|माइनस|भाग"      # 22 Dec: 'सात' (7) is often heard as 'साथ' ('with'); next to a maths word it can only mean seven
+    _op = "गुणा|गुना|गुन|जमा|जोड़|जोड|प्लस|घटा|माइनस|भाग"      # 22 Dec: 'सात' (7) is often heard as 'साथ' ('with'); next to a maths word it can only mean seven
     t = re.sub(rf"(^|\s)साथ(\s+)({_op})", r"\1सात\2\3", t); t = re.sub(rf"({_op})(\s+)साथ(?=\s|$)", r"\1\2सात", t)
     toks = t.split(); nums = _tokens_numbers(toks)
     if len(nums) < 2: return None
@@ -331,9 +331,17 @@ def _command(text):
         return ([ "मैं अभी चल नहीं सकता। चलना मेरी मंज़ूर की गई कमांड सूची में नहीं है।"] if hi else ["I cannot move. Moving is not on my approved command list."], None)
     return None
 
+_HEARD = [(r"प्र[दध]ान ?मं(?:त्री|तरी)", "प्रधानमंत्री"), (r"(?<![ऀ-ॿ])[उऊ](?:[ँं]?चा|च्छा|च्चा)(?![ऀ-ॿ])", "ऊँचा"), (r"(?<![ऀ-ॿ])कुणा(?![ऀ-ॿ])", "गुणा"), (r"^\s*(?:शेर|सेर|सर) ही ?लाओ", "सिर हिलाओ"), (r"सिर् ?हिलाओ", "सिर हिलाओ"), (r"(भारत (?:के|की|का) )(?!प्रधान|मुख्य|राष्ट्र|वित्त|गृह|रक्षा|विदेश)[प्रव][ऀ-ॿ]{2,8}मंत्री", r"\1प्रधानमंत्री"), (r"बैटर(?![ऀ-ॿ])", "बैटरी")]
+def _heard(text):
+    """Hindi words Whisper keeps spelling wrong (real recordings, 22 Dec and 2 Jan), put right before the rules look at them."""
+    text = unicodedata.normalize("NFC", text)
+    for rx, good in _HEARD: text = re.sub(rx, good, text)
+    return text
+
 def answer(text):
     """Returns (sentences, command|None), or None to let the AI answer."""
     if not text or not text.strip(): return None
+    text = _heard(text)
     for rule in (_language, _command, _maths, _time_date, _smalltalk, _limits, _faq):
         try: r = rule(text)
         except Exception: r = None

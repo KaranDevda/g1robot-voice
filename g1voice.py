@@ -51,6 +51,11 @@ def make_vad(kind="silero", threshold=0.5, aggressiveness=2):
     v = VAD(); return lambda f: v.predict(f, len(f)) > threshold
 
 _REC = {"max_db": -99.0, "early": None}   # loudest 30 ms block of the last recording attempt (to tell 'nobody spoke' from 'the mic gave nothing')
+def _starting(frames):
+    """True when the last 90 ms are clearly louder than the quiet before them: somebody starts to speak again, although the voice detector has not said so yet."""
+    lv = [float(np.sqrt(np.mean(f.astype(np.float32)**2))) for f in frames[-12:]]
+    return len(lv) == 12 and min(lv[-2:]) > max(300.0, 4*float(np.median(lv[:-3])))
+
 def record_until_silence(max_s=12, silence_ms=900, start_timeout_s=8, vad="silero", threshold=0.5, warmup_frames=5, aggressiveness=2, prefix=None, preroll_ms=1000, early_ms=None, early_fn=None):
     """Records one spoken phrase: waits for speech, stops after silence_ms of quiet.
     vad="silero" (default, threshold 0.5) or "webrtc". warmup_frames: the first frames of a new stream are ignored, because WebRTC flags the first 3-4 frames of ANY
@@ -61,36 +66,46 @@ def record_until_silence(max_s=12, silence_ms=900, start_timeout_s=8, vad="siler
     is_speech = make_vad(vad, threshold, aggressiveness); frame = SR*30//1000  # 30 ms frames
     out, heard, quiet, t0, n = ([prefix], True, 0, time.time(), 0) if prefix is not None else ([], False, 0, time.time(), 0)
     from collections import deque; pre = deque(maxlen=preroll_ms//30)  # pre-roll: Silero fires a median 120 ms after speech starts but 12 % of sentences >450 ms late (soft starts), so keep 1 s (a 450 ms pre-roll cut first words in the 17 Dec recording)
-    _REC["early"] = None; _REC["speech_ms"] = 300 if prefix is not None else 0; fut = None
+    t_first = t_last = 0.0; _REC["early"] = None; _REC["speech_ms"] = 300 if prefix is not None else 0; fut = None
     if early_fn:
         from concurrent.futures import ThreadPoolExecutor; pool = ThreadPoolExecutor(max_workers=1)
+    def plain(t): return _MIC.raw_between(t_first, t) if (prefix is None and hasattr(_MIC, "raw_between")) else None      # nobody but you is talking now: no echo to cancel, and the plain microphone is understood better
+    def best(t): x = plain(t); return np.concatenate(out) if x is None else x
     warmup_frames = 0       # the microphone stream is already running (_MIC): no start-up frames to skip
     import contextlib
     with contextlib.nullcontext(_MIC) as s:
         while time.time()-t0 < max_s:
-            chunk = s.read(); n += 1
+            chunk = s.read(); n += 1; t_last = getattr(s, "last_t", 0.0)
             _REC["max_db"] = max(_REC["max_db"] if n > 1 else -99.0, level_db(chunk))
             speech = is_speech(chunk) and n > warmup_frames
             if speech:
                 _REC["speech_ms"] += 30
-                if not heard: out.extend(pre)
+                if not heard: out.extend(pre); t_first = t_last - 0.03*len(pre)
                 heard, quiet, fut = True, 0, None
             elif heard:
                 quiet += 30
-                if early_fn and fut is None and quiet >= early_ms and out: fut = pool.submit(early_fn, np.concatenate(out))
+                if early_fn and fut is None and quiet >= early_ms and out: fut = pool.submit(early_fn, best(t_last))
             if heard: out.append(chunk)
             else:
                 pre.append(chunk)
                 if time.time()-t0 > start_timeout_s: return None
-            if heard and quiet >= silence_ms: break
-    _REC["early"] = fut
+            if heard and quiet >= silence_ms:
+                if prefix is None and _REC["speech_ms"] < 240:      # only a click or a cough so far: forget it and keep waiting (2 Jan: a mouse click opened the recording of 'बत्ती जलाओ', which then ended on its first syllable)
+                    pre.extend(out[-pre.maxlen:]); out, heard, quiet, fut, _REC["speech_ms"] = [], False, 0, None, 0; continue
+                if quiet < silence_ms + 300 and _starting(out): continue      # a voice is just starting (Silero notices it ~120 ms late): wait up to 0.3 s for the detector to decide
+                break
+    _REC["early"] = fut; _REC["raw"] = plain(t_last) if out else None
     return np.concatenate(out) if out else None
 
 class _Mic:
     """ONE microphone stream kept open for the whole run. Before, every listening round opened a NEW stream: the first ~0.3-0.5 s after the robot finished talking were deaf
     (stream start-up + a 0.3 s sleep + 5 ignored warm-up frames), so the first words of your next sentence were lost ('What is two plus three' -> 'Three') and you had to repeat.
     Now audio is captured all the time (the callback only queues 30 ms frames, no processing, so playback is not disturbed); frames captured while the robot was talking (+0.2 s of room echo) are dropped by hush()."""
-    def __init__(s): s.q = collections.deque(maxlen=200); s.cv = threading.Condition(); s.stream = None; s.guard = 0.0
+    def __init__(s): s.q = collections.deque(maxlen=200); s.cv = threading.Condition(); s.stream = None; s.guard = 0.0; s.raw = collections.deque(maxlen=1500); s.last_t = 0.0
+    def raw_between(s, t0, t1):
+        """The plain microphone's sound from t0 to t1 (None without echo cancellation, when there is only one microphone stream)."""
+        f = [x for t, x in list(s.raw) if t0 - 0.15 <= t <= t1 + 0.05]      # 0.15: the echo-cancelled sound arrives later than the plain one
+        return np.concatenate(f) if f and len(f)*0.03 >= 0.8*(t1 - t0) else None
     def start(s):
         if s.stream is not None: return
         if VP["on"] and _vp_start(s): return
@@ -109,7 +124,7 @@ class _Mic:
                 while not s.q:
                     if not s.cv.wait(5): raise RuntimeError("the microphone gave no audio for 5 s")
                 t, f = s.q.popleft()
-            if t >= s.guard: return t, f
+            if t >= s.guard: s.last_t = t; return t, f
 _MIC = _Mic()
 VP = {"on": False, "proc": None}
 
@@ -133,7 +148,12 @@ def _vp_start(mic):
             while len(buf) >= 960:
                 with mic.cv: mic.q.append((time.time(), np.frombuffer(buf[:960], dtype=np.int16).copy())); mic.cv.notify()
                 buf = buf[960:]
-    threading.Thread(target=rd, daemon=True).start(); mic.stream = proc; return True
+    threading.Thread(target=rd, daemon=True).start(); mic.stream = proc
+    try:      # the same microphone without Apple's processing: its echo canceller also mutes the soft parts of your words (20-40 % of every 22 Dec clip is digital silence)
+        def cb(indata, frames, ti, status): mic.raw.append((time.time(), indata[:, 0].copy()))
+        mic.raw_stream = sd.InputStream(samplerate=SR, channels=1, dtype="int16", blocksize=SR*30//1000, callback=cb); mic.raw_stream.start()
+    except Exception as e: print(f"   (no plain microphone next to the echo-cancelled one: {str(e)[:80]})")
+    return True
 
 def play(samples, rate):
     sd.play(samples, rate); sd.wait(); _MIC.hush()
@@ -202,7 +222,7 @@ def ensure_whisper(model="small.en", lang="en", port=None):
         subprocess.run(["pkill", "-f", f"whisper-server.*--port {port}"]); time.sleep(1.5)
     env = dict(os.environ, DYLD_LIBRARY_PATH=str(WHISPER_BIN))
     extra = ["--prompt", STT_PROMPT, "-bs", "5"] if model.endswith(".en") or lang == "en" else []   # the English hint would bias Hindi/auto towards English
-    subprocess.Popen([str(WHISPER_BIN/"whisper-server"), "-m", str(WHISPER_MODELS[model]), "--port", str(port), "-l", lang, "-t", "4", "-nt"] + (["-bs", "5"] if model == "large-v3" else ["-ac", "768", "-nf"]) + (["-ng"] if PROFILE == "pi" else []) + extra,   # -ac 768: only the first 15 s of audio window (utterances are <= 13 s): turbo 1.25 s -> 0.6 s, same words
+    subprocess.Popen([str(WHISPER_BIN/"whisper-server"), "-m", str(WHISPER_MODELS[model]), "--port", str(port), "-l", lang, "-t", "4", "-nt"] + ["-ac", "768", "-nf"] + (["-ng"] if PROFILE == "pi" else []) + extra,   # -ac 768: only the first 15 s of audio window (utterances are <= 13 s): turbo 1.25 s -> 0.6 s, same words
                      
                      env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     for _ in range(60):
@@ -233,7 +253,7 @@ def _boost_quiet(samples):
 
 def _post_stt(samples, lang, prompt=None, port=None):
     """One whisper request. Returns (text, mean avg_logprob of the segments, language Whisper heard): the logprob is how sure Whisper is."""
-    d = {"response_format": "verbose_json", "language": lang, "temperature": "0.0"}
+    d = {"response_format": "verbose_json", "language": lang, "temperature": "0.0", "temperature_inc": "0.0"}      # no retries at higher temperature: on English speech the Hindi model kept retrying for 8-10 s (2 Jan)
     if prompt: d["prompt"] = prompt
     samples = _boost_quiet(samples)
     r = requests.post(f"http://127.0.0.1:{port or PORTS['whisper']}/inference", files={"file": ("a.wav", wav_bytes(samples), "audio/wav")}, data=d, timeout=120)
@@ -252,6 +272,8 @@ def _is_hint_echo(text, lp):
     """Whisper repeating (part of) the Hindi hint on silence/noise: a fragment of the hint with low confidence. A real 'बत्ती जलाओ' scores -0.06, the hallucination -0.23."""
     c = _hi_clean(text); w = text.split()
     if len(w) >= 3 and len(set(w)) <= len(w) / 3: return True          # 'बहुत बहुत बहुत बहुत': a loop, not speech
+    parts = [_hi_clean(x) for x in _re.split(r"[।?!]", text) if _hi_clean(x)]
+    if len(parts) > 1 and lp < -0.10 and all(x in _hi_clean(HI_PROMPT) for x in parts): return True      # 2 Jan: 'Please turn off the light' came back as 'आपका नाम क्या है? बत्ती जलाओ।' (-0.26): two pieces of the hint, and the light would have gone ON
     return bool(c) and c in _hi_clean(HI_PROMPT) and (lp < -0.15 or len(c) >= 0.5 * len(_hi_clean(HI_PROMPT)))
 
 import re as _re
@@ -268,12 +290,9 @@ def _hi_stop(text):
     return (_re.sub(r"अ[बप]ी|अब ही", "अभी", first[1]) + (first[3] or "रुक जाओ") + first[4]) + "।" if first else ""
 
 def _hi_pass(samples):
-    """Hindi text: fast turbo pass with the hint first (about 1.8 s); if it is not sure (confidence below -0.10), the full large-v3 model (4-6 s, far more accurate: 2.7 % vs 10.9 % word errors on 40 real clips) decides.
-    Returns (text, confidence); text '' when nothing credible."""
+    """Hindi text and how sure Whisper is; text '' when nothing credible. The model is large-v3 on the Mac (2 Jan: on 20 real clips through the echo-cancelled laptop microphone 23 % word errors in 1.8 s,
+    turbo 52 % in 1.2 s; it was thought to need 4-6 s, but that was with the full 30 s window and beam search, which bring no better words)."""
     t, lp, _ = _post_stt(samples, "hi", HI_PROMPT)
-    if lp < -0.10 and _script(t) == "deva" and lp >= -0.30 and os.environ.get("G1_HI_ACCURATE") == "1" and _up(f"http://127.0.0.1:{PORTS['whisper_hi']}/"):   # slow (4-6 s): off in the live loop, on with G1_HI_ACCURATE=1 (e.g. for transcribing recordings); English never reaches it
-        t2, lp2, _ = _post_stt(samples, "hi", HI_PROMPT, port=PORTS["whisper_hi"])
-        if _script(t2) == "deva" and lp2 >= -0.15 and not _is_hint_echo(t2, lp2): return t2, lp2
     return ("" if _is_hint_echo(t, lp) else _hi_stop(t) or t), lp
 
 def stt_talk(samples, lang="en"):
@@ -298,11 +317,11 @@ def _hindi_evidence(text):
     return len(known) >= max(1, (len(toks) + 1) // 2) and any(len(w) > 3 for w in known)
 
 def _stt_auto(samples):
-    """English or Hindi, whichever the person speaks. Rebuilt 21 Dec evening after live tests on the real voice: Whisper's own language guess called Hindi sentences English with confidence -0.07
-    ('बारत में कितने राज्य हैं' -> 'How many kings in bharat are in bharat?'), and the small English model invents fluent English on Hindi ("I play golf."), so one pass cannot decide.
-    BOTH dedicated recognisers run at the same time (English small.en ~0.3 s, Hindi turbo with the hint ~1.2 s). English is returned at once when it is very sure (confidence >= -0.10 and 5+ words, or >= -0.2 and a
-    rule knows the sentence: 'turn on the light', 'what time is it'). Otherwise the more credible wins: confidence, +0.4 if the Hindi text has real Hindi words, -0.25 if it is only English spelled in Devanagari,
-    +0.1 for the language spoken last. Tuned on 49 clips (40 studio + 9 of the real voice): ~92 % right. Both < -0.9 -> '' (noise, no reply)."""
+    """English or Hindi, whichever the person speaks. Whisper's own language guess is useless here (21 Dec), so two recognisers listen, one after the other because they share the GPU, and the surer one wins:
+    small.en for English (~0.3 s) and large-v3 with the Hindi hint (~1.8 s). English always goes first: it costs 0.3 s, and the Hindi model needs up to 4 s to make nonsense of an English sentence.
+    How sure each one is tells the languages apart (2 Jan, 70 real clips): on Hindi the Hindi model scores about -0.02 to -0.09; on English it TRANSLATES into fluent Hindi ('What is the capital of India?' ->
+    'इंडिया की राजधानी क्या है?'), but only at -0.15 or worse. So real Hindi words prove nothing by themselves, and the small English model's inventions on Hindi ('So make it worth.', -0.23) lose to a sure Hindi text.
+    Both < -0.9 -> '' (noise, no reply)."""
     import rules; L = rules.LANG
     en_port = PORTS["whisper_en"] if _up(f"http://127.0.0.1:{PORTS['whisper_en']}/") else None
     def run_en():
@@ -311,22 +330,20 @@ def _stt_auto(samples):
     # The small English model invents fluent first-person statements on Hindi audio ("I'm a doctor.", "I play golf."); real commands/questions to a robot rarely start that way, so those never end the search early.
     susp = _re.compile(r"^\W*(i|i'm|im|i am|i've|i'll|i will|i have|i don't|i do|we|he|she|they|it's|it is|thank|no|yes|oh|ah|hey you|hail|there|this is|that's|that is|you're|you are|let's)\b", _re.I)
     short_ok = {"stop", "wait", "sleep", "hello", "hi", "pause", "enough", "quiet", "yes", "no", "okay", "ok", "one moment", "hold on"}      # one-word commands: waiting for the Hindi pass cost 2.5 s on a plain 'Stop.'
-    def sure_en(t, lp): return bool(t) and _script(t) == "latin" and not susp.match(t) and ((lp >= -0.25 and len(t.split()) >= 2) or (lp >= -0.3 and _re.sub(r"[^a-z ]", "", t.lower()).strip() in short_ok) or (lp >= -0.2 and rules.would_answer(t)))
-    def sure_hi(t, lp): return _script(t) == "deva" and lp >= -0.12 and _hindi_evidence(t)
-    # The two recognisers share one GPU, so they run one after the other (running both at once made each 3x slower): the language spoken last goes first and ends the search when it is sure.
-    if L["last"] == "hi":
-        ht, hlp = _hi_pass(samples)
-        if sure_hi(ht, hlp): return ht
-        et, elp = run_en()
-    else:
-        et, elp = run_en()
-        if sure_en(et, elp): L["last"] = "en"; return et
-        ht, hlp = _hi_pass(samples)
+    def sure_en(t, lp): return bool(t) and _script(t) == "latin" and not susp.match(t) and ((lp >= -0.10 and len(t.split()) >= 4) or (lp >= -0.3 and _re.sub(r"[^a-z ]", "", t.lower()).strip() in short_ok) or (lp >= -0.25 and rules.would_answer(t)))
+    def real_hi(t): return _hindi_evidence(t) or rules.would_answer(t)      # 'आगे चलो' has only short words, but the robot knows it
+    def sure_hi(t, lp): return _script(t) == "deva" and lp >= -0.12 and real_hi(t)
+    # The two recognisers share one GPU, so they run one after the other (running both at once made each 3x slower)
+    et, elp = run_en()
+    if sure_en(et, elp): L["last"] = "en"; return et
+    ht, hlp = _hi_pass(samples)
+    if sure_hi(ht, hlp) and not (elp >= -0.25 and rules.would_answer(et)): L["last"] = "hi"; return ht
     if hlp >= -0.5 and _hi_stop(ht) and _re.sub(r"[^a-z ]", "", et.lower()).strip() not in short_ok: L["last"] = "hi"; return ht      # 'stop' must never lose to an invented English sentence ("I eat one.")
     s_en = elp if (et and _script(et) == "latin") else -9.0
     s_hi = -9.0
-    if ht and _script(ht) == "deva": s_hi = hlp + (0.4 if _hindi_evidence(ht) else -0.25)
-    s_en += 0.1 if L["last"] == "en" else 0.0; s_hi += 0.1 if L["last"] == "hi" else 0.0
+    if ht and _script(ht) == "deva": s_hi = hlp - (0.0 if real_hi(ht) else 0.25)
+    if s_en > -9 and elp >= -0.25 and rules.would_answer(et): s_en += 0.1              # an English sentence the robot knows is rarely an invention
+    elif susp.match(et): s_en -= 0.1                                                            # "I'm going to be a kid." usually is one
     if max(s_en, s_hi) < -0.9: return ""
     if s_hi > s_en: L["last"] = "hi"; return ht
     L["last"] = "en"; return et
@@ -687,6 +704,13 @@ def aec_train(seconds=4.0):
     _speak_plain(iter(["(training)"]), None, __import__("threading").Event(), barge=True, train=noise())
     ec = _AEC["ec"]; return ec.erle_db() if ec else 0.0
 
+DUCK_BLOCKS = 9       # 30 ms blocks from "volume down" until nothing of the robot's voice reaches the microphone any more (0.1 s sound buffer + 0.06 s fade + room)
+_SHORT_STOP = _re.compile(r"\b(stop|wait|hold on|pause|enough|quiet|hey|ruko|rukho|rook(o|ho)?|ruk|rukja\w*)\b", _re.I)
+def _short_stop(audio):
+    """One short word over the robot's voice that was over before he was quiet: True when it was 'stop', 'wait', 'रुको'... (about 0.3 s on the small English model)."""
+    try: return bool(_SHORT_STOP.search(_post_stt(audio, "en", None, PORTS["whisper_en"] if _up(f"http://127.0.0.1:{PORTS['whisper_en']}/") else None)[0]))
+    except Exception: return False
+
 def _speak_plain(sentences, t_start, stop, barge=False, train=None, prebuffer_s=0.12, lead=None, anyone=False):
     """Clean playback on its own audio callback (100 ms device buffer), so the voice does not crackle or stutter.
     With barge=True a second thread listens to the microphone: the robot's own voice is subtracted (aec.py), and when what is left is speech AND matches YOUR voiceprint
@@ -730,6 +754,10 @@ def _speak_plain(sentences, t_start, stop, barge=False, train=None, prebuffer_s=
         """microphone watcher while the robot talks (the mic signal has no robot echo: macOS voice processing or a headset)"""
         B = 480; _MIC.start(); _MIC.flush(); is_speech = make_vad("silero", 0.3); vp = None if anyone else spk.load(); noise, act, quiet, last_try, base = 80.0, 0.0, 0, 0.0, 150.0
         hist = deque(maxlen=54); t_speech = None; t_mon0 = time.time()
+        ducked, cand, after, peak = 0, False, 0, 0.0      # blocks since the volume went down; enough voice heard to be a person; voice blocks heard AFTER the robot's own sound must be gone; loudest block
+        def cut():
+            st_["interrupted"] = True; st_["target"] = 0.0; st_["t_int"] = time.time() - (t_speech or time.time())
+            st_["prefix"] = np.concatenate(list(hist)[-50:]); stop.set()
         try:
             if True:
                 while not st_["done"] and not st_["interrupted"] and not stop.is_set():
@@ -747,16 +775,21 @@ def _speak_plain(sentences, t_start, stop, barge=False, train=None, prebuffer_s=
                     quiet = 0 if sp else quiet + 1
                     _ECHO["mon"] = {"blocks": _ECHO.get("mon", {}).get("blocks", 0)+1, "sp": _ECHO.get("mon", {}).get("sp", 0)+int(sp), "maxcnt": max(_ECHO.get("mon", {}).get("maxcnt", 0), act), "lvl_max": round(max(_ECHO.get("mon", {}).get("lvl_max", 0), lvl)), "base": round(base), "noise": round(noise)}
                     if prev == 0 and act > 0: t_speech = time.time()
+                    if act >= 2 or ducked: ducked += 1
                     if act >= 2: st_["target"] = 0.1                                  # your voice started: the robot gets quiet at once (60 ms)
+                    if ducked and sp: peak = max(peak, lvl); after += ducked > DUCK_BLOCKS
+                    if cand and after >= 2: cut(); return                             # he has been quiet for 0.27 s and the voice is still there: it is a person, not his own echo
+                    if cand and quiet == 4:                                           # the sound ended together with his own voice: his echo, or one short word. Still quiet, he checks which
+                        if _short_stop(np.concatenate(list(hist)[-40:])): cut(); return
+                        _ECHO["leaks"] = _ECHO.get("leaks", 0) + 1; base = max(base, 0.6*peak); cand = False      # his own echo: the next one has to be louder than this to turn him down
                     if act == 0 and quiet >= 8 and st_["target"] < 1.0: st_["target"] = 1.0      # it was not you (a click, a cough): volume back after 0.25 s
                     if act >= 4.5 and (act - last_try >= 2 or last_try == 0) and act < 14:          # about 150 ms of voice: is it YOU? (robot leftovers and noise bursts score low)
                         last_try = act; w = np.concatenate(list(hist)[-min(int(act)+3, 27):])
                         sc = spk.verify(w, vp, 0.0)[1] if vp is not None else 1.0; _ECHO["barge_score"] = round(sc, 2); _ECHO.setdefault("barge_scores", []).append((round(sc, 2), round(lvl), round(act, 1)))
                         if _ECHO.get("probe"): continue                                            # test hook: only measure
-                        if sc >= BARGE_TH:
-                            st_["interrupted"] = True; st_["target"] = 0.0; st_["t_int"] = time.time() - (t_speech or time.time())
-                            st_["prefix"] = np.concatenate(list(hist)[-50:]); stop.set(); return
+                        if sc >= BARGE_TH: cand = True
                     if act == 0: last_try = 0
+                    if act == 0 and quiet >= 8: ducked, cand, after, peak = 0, False, 0, 0.0
         except Exception as ex: err.append(ex)
     try:
         t_wait = time.time(); mon_th = None
